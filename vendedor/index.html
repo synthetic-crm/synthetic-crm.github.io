@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261130-113708">
+<meta name="app-versao" content="20261130-114734">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -168,6 +168,19 @@
   #faixa-versao.on{ display:flex; gap:10px; align-items:center; } #faixa-versao span{ flex:1; font-size:.92rem; } #faixa-versao button{ background:var(--accent); color:#10260a; border:0; border-radius:12px; min-height:42px; padding:0 14px; font-weight:800; }
   .toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(24px + env(safe-area-inset-bottom)); background:#0f1f2a; color:#fff; border-radius:14px; padding:12px 18px; z-index:30; display:none; max-width:min(90vw,440px); box-shadow:0 8px 24px rgba(0,0,0,.3); }
   .toast.on{ display:block; }
+  /* balão de ajuda, sugestões e apresentação */
+  #bl-wrap{ display:none; position:fixed; left:50%; transform:translateX(-50%); width:min(100%,480px); bottom:72px; z-index:14; pointer-events:none; }
+  #bl-btn{ pointer-events:auto; position:absolute; right:14px; bottom:0; width:54px; height:54px; border-radius:50%; border:0; background:var(--brand); color:#fff; font-size:1.5rem; box-shadow:0 6px 18px rgba(0,58,82,.35); cursor:pointer; }
+  body:not(.com-abas) #bl-wrap{ bottom:16px; }
+  #bl-fundo{ position:fixed; inset:0; z-index:40; background:rgba(15,31,42,.5); display:none; align-items:flex-end; justify-content:center; }
+  #bl-fundo.on{ display:flex; }
+  #bl-folha{ background:#fff; width:min(100%,480px); max-height:88vh; overflow:auto; border-radius:22px 22px 0 0; padding:18px 18px 28px; }
+  #bl-folha h2{ font-size:1.25rem; margin:0 0 4px; } #bl-folha .tipos{ display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+  #bl-folha .tipos button{ border:1.5px solid #d6e0e8; background:#fff; border-radius:999px; min-height:44px; padding:6px 14px; font-weight:700; font-size:.95rem; color:#35485a; }
+  #bl-folha .tipos button.on{ background:var(--brand); border-color:var(--brand); color:#fff; } #bl-folha .tipos button.urg.on{ background:#b3261e; border-color:#b3261e; }
+  #bl-folha textarea{ width:100%; min-height:96px; border:1.5px solid #d6e0e8; border-radius:14px; padding:12px; font:inherit; font-size:1rem; }
+  #bl-folha .sug{ border-top:1px solid var(--line); padding:10px 0; font-size:.95rem; } #bl-folha .sug .r{ background:#eef6fb; border-radius:12px; padding:8px 10px; margin-top:6px; }
+  #bl-folha .apres h3{ font-size:1.05rem; margin:14px 0 4px; color:var(--brand); } #bl-folha .apres p, #bl-folha .apres li{ font-size:1rem; line-height:1.45; margin:4px 0; }
 </style>
 </head>
 <body>
@@ -259,6 +272,9 @@
   </div>
 </section>
 
+<!-- balão de ajuda, sugestões e apresentação do app -->
+<div id="bl-wrap"><button id="bl-btn" type="button" aria-label="Ajuda e sugestões">💬</button></div>
+<div id="bl-fundo"><div id="bl-folha" role="dialog" aria-modal="true" aria-labelledby="bl-t"></div></div>
 <nav id="tabbar" aria-label="Abas do app"></nav>
 <div id="faixa-versao"><span>Saiu uma versão nova do app.</span><button id="faixa-ok">Atualizar</button></div>
 <div class="toast" id="toast"></div>
@@ -306,6 +322,7 @@ function tela(id){
   document.querySelectorAll(".tela").forEach(t => t.classList.toggle("on", t.id === id)); window.scrollTo(0, 0);
   const abas = ["t-hoje", "t-carteira", "t-semana", "t-vendas"].includes(id) && !(S.interno && !S.seller); $("tabbar").style.display = abas ? "flex" : "none"; document.body.classList.toggle("com-abas", abas);
   document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
+  $("bl-wrap").style.display = ["t-login", "t-senha", "t-aceite"].includes(id) ? "none" : "block";
 }
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3200); }
 function mostraErro(id, msg){ const e = $(id); e.textContent = msg || ""; e.classList.toggle("on", !!msg); }
@@ -368,7 +385,7 @@ async function boot(){
   // vendedor da equipe interna (vendas por telefone) trabalha na tela Hoje do sistema, não em visita de campo
   if (data.seller_id) { try { const { data: tp } = await sb.from("crm_vendedor_tipo").select("tipo").eq("seller_id", data.seller_id).maybeSingle(); S.interno = !!(tp && tp.tipo === "interno"); } catch (e) {} }
   if (!data.aceite) { tela("t-aceite"); return; }
-  abreHoje();
+  abreHoje(); blPrimeira();
 }
 $("a-ok").addEventListener("change", e => { $("a-btn").disabled = !e.target.checked; });
 $("a-btn").addEventListener("click", async () => {
@@ -800,6 +817,62 @@ async function abreVendas(){
   if ($("vd-de")) { $("vd-de").addEventListener("change", troca); $("vd-ate").addEventListener("change", troca); }
 }
 $("vd-atualiza").addEventListener("click", abreVendas);
+
+/* ---------- BALÃO DE AJUDA, SUGESTÕES E APRESENTAÇÃO (padrão da casa) ---------- */
+const BL = { tipo:"duvida", aba:"enviar" };
+const TIPOS_BL = [["ideia", "💡 Ideia"], ["duvida", "❓ Dúvida"], ["problema", "⚠️ Problema"], ["urgente", "🚨 Urgente: impede o uso"]];
+function blAbre(aba){ BL.aba = aba || "enviar"; $("bl-fundo").classList.add("on"); blDesenha(); }
+function blFecha(){ $("bl-fundo").classList.remove("on"); }
+$("bl-btn").addEventListener("click", () => blAbre("enviar"));
+$("bl-fundo").addEventListener("click", e => { if (e.target === $("bl-fundo")) blFecha(); });
+function blDesenha(){
+  const f = $("bl-folha");
+  const topo = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="bl-t">${BL.aba === "apres" ? "O que é este app" : BL.aba === "lista" ? "Suas sugestões" : "Fale com a gente"}</h2><button class="lk" id="bl-x" type="button" style="font-size:1.6rem;min-height:44px;min-width:44px">×</button></div>`;
+  if (BL.aba === "apres") {
+    f.innerHTML = topo + `<div class="apres"><p><b>Synthetic Comercial</b> é o aplicativo do vendedor de campo da Synthetic. Faz parte da Torre de Controle - Synthetic.</p>
+      <h3>O que ele faz</h3><ul><li><b>Lê</b> as suas vendas e a sua carteira no sistema.</li><li><b>Junta</b> tudo: quem visitar, o que ele costuma comprar e o que oferecer a mais.</li><li><b>Cria</b> a sua rota, abre o Waze e guarda o relatório de cada visita.</li></ul>
+      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in.</li><li>O relatório que você conta no check-out.</li></ul>
+      <p>Você vê tudo o que é registrado sobre você. O prazo de guarda desses dados é definido pela empresa e será informado a você.</p>
+      <h3>Como usar no dia a dia</h3><ul><li>Hoje: a rota do dia, com o mínimo de 3 visitas.</li><li>Chegou: check-in com foto. Saiu: check-out com o relatório (pode falar).</li><li>Clientes e Vendas: a sua carteira, o histórico de cada cliente e as suas vendas.</li></ul>
+      <h3>Versão nova toda segunda</h3><p>Toda segunda-feira sai uma versão nova, com melhorias. Se algo não funcionar e impedir o uso, escolha "Urgente" aqui no 💬: resolvemos em até 48 horas.</p></div>
+      <button class="btn" id="bl-ok" type="button" style="margin-top:12px">Entendi</button>`;
+    $("bl-ok").addEventListener("click", blFecha);
+  } else if (BL.aba === "lista") {
+    f.innerHTML = topo + `<div id="bl-lista"><p class="muted">Carregando…</p></div><button class="btn suave" id="bl-voltar" type="button" style="margin-top:12px">Enviar outra</button>`;
+    $("bl-voltar").addEventListener("click", () => blAbre("enviar")); blCarregaLista();
+  } else {
+    f.innerHTML = topo + `<p class="muted" style="margin:0">Conte o que achou, uma ideia ou um problema. Quem acompanha o app lê tudo e responde por aqui.</p>
+      <div class="tipos">${TIPOS_BL.map(([k, t]) => `<button type="button" class="${BL.tipo === k ? "on" : ""} ${k === "urgente" ? "urg" : ""}" data-t="${k}">${t}</button>`).join("")}</div>
+      <textarea id="bl-txt" maxlength="2000" placeholder="Escreva ou use o microfone do teclado…"></textarea>
+      <div class="erro" id="bl-erro"></div>
+      <button class="btn ok" id="bl-env" type="button" style="margin-top:10px">Enviar</button>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="lk" id="bl-ver" type="button">Ver minhas sugestões</button><button class="lk" id="bl-apr" type="button">O que é este app</button></div>
+      <p class="dica">Melhorias entram na versão de segunda. Urgente (algo que impede de usar): em até 48 horas.</p>`;
+    f.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { BL.tipo = b.dataset.t; const t = $("bl-txt").value; blDesenha(); $("bl-txt").value = t; }));
+    $("bl-ver").addEventListener("click", () => blAbre("lista")); $("bl-apr").addEventListener("click", () => blAbre("apres"));
+    $("bl-env").addEventListener("click", blEnvia);
+  }
+  $("bl-x").addEventListener("click", blFecha);
+}
+async function blEnvia(){
+  const txt = $("bl-txt").value.trim(); mostraErro("bl-erro", "");
+  if (txt.length < 5) { mostraErro("bl-erro", "Escreva um pouco mais para a gente entender."); return; }
+  const b = $("bl-env"); b.disabled = true; b.textContent = "Enviando…";
+  const autor = (S.eu && S.eu.nome) || "Vendedor", urg = BL.tipo === "urgente";
+  const tela = (document.querySelector(".tela.on") || {}).id || "";
+  const { error } = await sb.from("crm_sugestoes").insert({ autor, texto:txt, origem:"texto", tipo:urg ? "problema" : BL.tipo, tela:"App do vendedor · " + tela, prioridade:urg ? "urgente" : "normal", status:"nova",
+    historico:[{ em:new Date().toISOString(), por:autor, de:"nova", para:"nova", nota:"Enviada pelo app do vendedor" }], contexto:{ via:"app-vendedor", tela, largura:innerWidth, versao:MINHA_VERSAO } });
+  if (error) { b.disabled = false; b.textContent = "Enviar"; mostraErro("bl-erro", "Não consegui enviar agora. Tente de novo. " + amigavel(error)); return; }
+  toast(urg ? "Recebido. Como é urgente, resolvemos em até 48 horas." : "Anotado! Obrigado. As melhorias entram na versão de segunda."); blFecha();
+}
+async function blCarregaLista(){
+  const { data, error } = await sb.from("crm_sugestoes").select("id,texto,resposta,status,tipo,created_at").eq("autor_email", (S.eu.email || "").toLowerCase()).order("created_at", { ascending:false }).limit(20);
+  const el = $("bl-lista"); if (!el) return;
+  if (error) { el.innerHTML = `<p class="muted">${esc(amigavel(error))}</p>`; return; }
+  el.innerHTML = (data || []).map(r => `<div class="sug"><b>${esc(r.texto.length > 140 ? r.texto.slice(0, 140) + "…" : r.texto)}</b><div class="muted" style="font-size:.85rem">${esc(dmx(String(r.created_at).slice(0, 10)))} · ${esc(r.status || "")}</div>${r.resposta ? `<div class="r">${esc(r.resposta)}</div>` : ""}</div>`).join("") || '<p class="muted">Você ainda não enviou nada.</p>';
+}
+// primeira entrada: mostra a apresentação uma vez
+function blPrimeira(){ try { if (!localStorage.getItem("apres-v1")) { localStorage.setItem("apres-v1", "1"); setTimeout(() => blAbre("apres"), 600); } } catch (e) {} }
 
 /* ---------- abas de baixo ---------- */
 document.querySelectorAll("#tabbar button").forEach(b => b.addEventListener("click", () => {
