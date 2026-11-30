@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261130-115824">
+<meta name="app-versao" content="20261130-153526">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -181,6 +181,15 @@
   #bl-folha textarea{ width:100%; min-height:96px; border:1.5px solid #d6e0e8; border-radius:14px; padding:12px; font:inherit; font-size:1rem; }
   #bl-folha .sug{ border-top:1px solid var(--line); padding:10px 0; font-size:.95rem; } #bl-folha .sug .r{ background:#eef6fb; border-radius:12px; padding:8px 10px; margin-top:6px; }
   #bl-folha .apres h3{ font-size:1.05rem; margin:14px 0 4px; color:var(--brand); } #bl-folha .apres p, #bl-folha .apres li{ font-size:1rem; line-height:1.45; margin:4px 0; }
+  /* mapa da rota */
+  #mp-fundo{ position:fixed; inset:0; z-index:45; background:#fff; display:none; flex-direction:column; align-items:center; }
+  #mp-fundo.on{ display:flex; }
+  #mp-in{ width:min(100%,480px); height:100%; display:flex; flex-direction:column; }
+  #mp-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  #mp-top h2{ font-size:1.15rem; margin:0; } #mp-map{ flex:none; height:46vh; background:#eaf1f5; }
+  #mp-lista{ flex:1; overflow:auto; padding:10px 14px 24px; }
+  .mp-n{ width:30px; height:30px; border-radius:50%; background:var(--brand); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35); font-size:.95rem; }
+  .mp-n.feita{ background:#3f7a00; } .mp-item{ display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); font-size:1rem; }
 </style>
 </head>
 <body>
@@ -272,6 +281,8 @@
   </div>
 </section>
 
+<!-- mapa da rota -->
+<div id="mp-fundo"><div id="mp-in"><div id="mp-top"><h2 id="mp-t">Mapa da rota</h2><button class="lk" id="mp-x" type="button" style="font-size:1.6rem;min-height:44px;min-width:44px">×</button></div><div id="mp-map"></div><div id="mp-lista"></div></div></div>
 <!-- balão de ajuda, sugestões e apresentação do app -->
 <div id="bl-wrap"><button id="bl-btn" type="button" aria-label="Ajuda e sugestões">💬</button></div>
 <div id="bl-fundo"><div id="bl-folha" role="dialog" aria-modal="true" aria-labelledby="bl-t"></div></div>
@@ -454,7 +465,8 @@ function desenhaLista(){
   $("h-prog").innerHTML = `<div class="card" style="display:flex;align-items:center;gap:16px;margin-bottom:0">
     <svg width="84" height="84" viewBox="0 0 84 84" style="flex:none"><circle cx="42" cy="42" r="34" fill="none" stroke="#e3eaf0" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 42 42)"/>
       <defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a6a93"/><stop offset="1" stop-color="#87dc18"/></linearGradient></defs><text x="42" y="48" text-anchor="middle" font-family="Roboto Condensed" font-weight="800" font-size="20" fill="#0f1f2a">${feitas}/${total}</text></svg>
-    <div><b class="num" style="font-size:1.3rem">${falta ? falta + (falta === 1 ? " visita falta" : " visitas faltam") : "Rota concluída"}</b><div class="muted">${falta ? "Bora! A próxima está logo abaixo." : "Bom trabalho hoje."}</div>${regiaoDia(L, feitas)}</div></div>`;
+    <div><b class="num" style="font-size:1.3rem">${falta ? falta + (falta === 1 ? " visita falta" : " visitas faltam") : "Rota concluída"}</b><div class="muted">${falta ? "Bora! A próxima está logo abaixo." : "Bom trabalho hoje."}</div>${regiaoDia(L, feitas)}</div></div><button class="btn suave" id="h-mapa" type="button" style="margin-top:10px">🗺 Ver o mapa da rota de hoje</button>`;
+  { const bh = $("h-mapa"); if (bh) bh.addEventListener("click", () => abreMapa(new Date().toLocaleDateString("sv-SE"))); }
   const prox = L.find(v => v.status === "em_visita") || L.find(v => v.status === "planejada");
   if (prox) {
     const dist = S.perto && S.pos && prox.lat != null ? ` · ${distKm(S.pos, prox).toFixed(1).replace(".", ",")} km` : "";
@@ -748,21 +760,41 @@ async function abreSemana(){
   if (error) { $("sm-corpo").innerHTML = ""; mostraErro("sm-erro", amigavel(error)); return; }
   S.sem = data; S.semDia = null; desenhaSemana();
 }
+// a mensagem da semana vem pronta para WhatsApp (asteriscos, links longos, lista de clientes). No app: abertura, o caminho de cada dia em botão e o texto completo recolhido.
+const URL_RE = /https?:\/\/[^\s]+/g;
+function msgFormata(t){
+  return esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u.replace(/&amp;/g, "&")}" target="_blank" rel="noopener" style="color:var(--brand2);font-weight:700">abrir no mapa</a>`);
+}
+function msgSemanaHtml(m){
+  const L = String(m).split("\n"), intro = (L.find(x => x.trim()) || "").trim(), dias = []; let atual = null;
+  L.forEach(x => {
+    const t = x.trim(), h = /^\*(.+?)\*\s*(.*)$/.exec(t);
+    if (h) { atual = { t:(h[1] + " " + h[2]).trim(), link:null }; dias.push(atual); }
+    else if (atual && !atual.link) { const u = t.match(URL_RE); if (u) atual.link = u[0]; }
+  });
+  const caminhos = dias.map(d => `<div class="dado" style="gap:8px;align-items:center"><span style="min-width:0;overflow-wrap:anywhere">${ic("pin", 14)} ${esc(d.t)}</span>${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}" style="flex:none;font-weight:700;color:var(--brand2);text-decoration:none;white-space:nowrap">🧭 Caminho</a>` : ""}</div>`).join("");
+  return `<div class="card estr" style="margin-top:14px"><h3>${ic("spark", 20)} Estratégia da semana</h3>
+    <p style="margin:0 0 8px;overflow-wrap:anywhere">${esc(intro)}</p>${caminhos}
+    <details class="obs" style="margin-top:8px"><summary>Ver a mensagem completa</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0">${msgFormata(m)}</p></details></div>`;
+}
 function desenhaSemana(){
   const d = S.sem; if (!d) return;
   const ini = String(d.semana).slice(0, 10), fim = new Date(new Date(ini + "T12:00:00").getTime() + 6 * 864e5).toISOString().slice(0, 10), hojeIso = new Date().toLocaleDateString("sv-SE");
   $("sm-sub").textContent = dmx(ini) + " a " + dmx(fim);
   const pr = d.progresso || {}, itens = d.itens || [], vis = d.visitas || [], feitas = vis.filter(v => v.status === "concluida").length;
   const base = itens.length ? itens : vis.map(v => ({ pessoa_id:v.pessoa_id, nome:v.nome, cidade:v.cidade, estrategia:v.origem === "lead" ? "prospect" : "reativar", motivo:v.demandada ? "Visita demandada pela gestão" : "", dia:v.dia, ordem:v.ordem, visitado:v.status === "concluida", comprou:false }));
-  const chave = i => /^\d{4}-\d{2}-\d{2}$/.test(i.dia || "") ? i.dia : "telefone";
-  const dias = Array.from({ length:7 }, (_, k) => new Date(new Date(ini + "T12:00:00").getTime() + k * 864e5).toISOString().slice(0, 10));
+  const dias = Array.from({ length:5 }, (_, k) => new Date(new Date(ini + "T12:00:00").getTime() + k * 864e5).toISOString().slice(0, 10));
+  const NOME_DIA = { segunda:0, "terça":1, terca:1, quarta:2, quinta:3, sexta:4 };
+  // o Especialista grava o dia como nome ("Segunda"..."Sexta") ou como data; "telefone" é a lista para ligar
+  const chave = i => { const v = String(i.dia || ""); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; const n = NOME_DIA[v.toLowerCase()]; return n != null ? dias[n] : "telefone"; };
   const cont = k => base.filter(i => chave(i) === k).length;
-  if (!S.semDia) S.semDia = dias.includes(hojeIso) && cont(hojeIso) ? hojeIso : (dias.find(k => cont(k)) || (cont("telefone") ? "telefone" : dias.includes(hojeIso) ? hojeIso : dias[0]));
+  if (!S.semDia || (S.semDia !== "telefone" && !dias.includes(S.semDia))) S.semDia = dias.includes(hojeIso) && cont(hojeIso) ? hojeIso : (dias.find(k => cont(k)) || (cont("telefone") ? "telefone" : dias.includes(hojeIso) ? hojeIso : dias[0]));
   let h = `<div class="stats sobe"><div class="stat g"><b>${reais(pr.vendido)}</b><span>vendido na semana</span></div><div class="stat"><b>${pr.pedidos || 0}</b><span>pedidos</span></div><div class="stat"><b>${feitas}/${vis.length}</b><span>visitas feitas</span></div></div>`;
   if (!d.publicado_em && !itens.length && !vis.length) h += `<div style="margin-top:14px">${vazio("O plano ainda não saiu", "Quando a gestão publicar a estratégia da semana, os clientes, o que oferecer e as visitas aparecem aqui.", `<button class="btn" onclick="document.querySelector('[data-tab=t-hoje]').click()">${ic("pin", 20)} Ver a rota de hoje</button>`)}</div>`;
-  if (d.mensagem) h += `<div class="card estr" style="margin-top:14px"><h3>${ic("spark", 20)} Estratégia da semana</h3><div style="white-space:pre-wrap">${esc(d.mensagem)}</div></div>`;
+  if (d.mensagem) h += msgSemanaHtml(d.mensagem);
   if (base.length) {
     h += `<div class="dias" style="margin-top:14px">${dias.map(k => { const dt = new Date(k + "T12:00:00"); return `<button class="dia ${k === S.semDia ? "on" : ""} ${k === hojeIso ? "hoje" : ""}" data-d="${k}"><small>${DSEM[dt.getDay()]}</small><b>${dt.getDate()}</b><span>${cont(k) ? cont(k) + (cont(k) === 1 ? " visita" : " visitas") : "—"}</span></button>`; }).join("")}${cont("telefone") ? `<button class="dia ${S.semDia === "telefone" ? "on" : ""}" data-d="telefone"><small>ligar</small><b>${ic("phone", 24)}</b><span>${cont("telefone")}</span></button>` : ""}</div>`;
+    if (S.semDia !== "telefone" && cont(S.semDia)) h += `<button class="btn suave" id="sm-mapa" type="button" style="margin-top:10px">🗺 Ver o mapa deste dia</button>`;
     const L = base.filter(i => chave(i) === S.semDia).sort((a, b) => (Number(a.ordem) || 99) - (Number(b.ordem) || 99));
     h += L.length ? L.map(i => {
       const w = tel(i.telefone), mapa = `https://waze.com/ul?q=${encodeURIComponent([i.cidade].filter(Boolean).join(", ") || i.nome)}&navigate=yes`, e = ESTR[i.estrategia];
@@ -773,6 +805,7 @@ function desenhaSemana(){
   }
   $("sm-corpo").innerHTML = h;
   $("sm-corpo").querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { S.semDia = b.dataset.d; desenhaSemana(); }));
+  const bm = $("sm-mapa"); if (bm) bm.addEventListener("click", () => abreMapa(S.semDia));
 }
 $("sm-atualiza").addEventListener("click", abreSemana);
 
@@ -817,6 +850,43 @@ async function abreVendas(){
   if ($("vd-de")) { $("vd-de").addEventListener("change", troca); $("vd-ate").addEventListener("change", troca); }
 }
 $("vd-atualiza").addEventListener("click", abreVendas);
+
+/* ---------- MAPA DA ROTA DO DIA (Leaflet, carregado só quando abre) ---------- */
+let LEAF = null, MAPA = null;
+function carregaLeaflet(){
+  if (LEAF) return LEAF;
+  LEAF = new Promise((ok, err) => {
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(c);
+    const j = document.createElement("script"); j.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; j.onload = ok; j.onerror = () => { LEAF = null; err(new Error("Não consegui carregar o mapa. Verifique o sinal.")); }; document.head.appendChild(j);
+  });
+  return LEAF;
+}
+$("mp-x").addEventListener("click", () => { $("mp-fundo").classList.remove("on"); });
+async function abreMapa(dia){
+  $("mp-fundo").classList.add("on"); $("mp-t").textContent = "Mapa · " + dmx(dia); $("mp-lista").innerHTML = '<p class="muted">Carregando o mapa…</p>';
+  try {
+    const [{ data, error }] = await Promise.all([sb.rpc("app_mapa_dia", { p_seller:S.seller, p_dia:dia }), carregaLeaflet()]);
+    if (error) throw error;
+    const V = data || [], com = V.filter(v => v.lat != null && v.lon != null), sem = V.filter(v => v.lat == null || v.lon == null);
+    if (MAPA) { MAPA.remove(); MAPA = null; }
+    const el = $("mp-map");
+    if (!com.length) { el.innerHTML = '<p class="muted" style="padding:18px">Nenhum cliente deste dia tem localização no cadastro para aparecer no mapa.</p>'; }
+    else {
+      el.innerHTML = ""; MAPA = L.map(el, { zoomControl:true, attributionControl:true });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:18, attribution:"© OpenStreetMap" }).addTo(MAPA);
+      const pts = com.map(v => [v.lat, v.lon]);
+      L.polyline(pts, { color:"#0a6a93", weight:4, opacity:.8, dashArray:"6 8" }).addTo(MAPA);
+      com.forEach((v, i) => L.marker([v.lat, v.lon], { icon:L.divIcon({ className:"", html:`<div class="mp-n ${v.status === "concluida" ? "feita" : ""}">${i + 1}</div>`, iconSize:[30, 30], iconAnchor:[15, 15] }) }).addTo(MAPA).bindPopup(esc(v.nome)));
+      MAPA.fitBounds(pts, { padding:[34, 34], maxZoom:15 }); setTimeout(() => MAPA && MAPA.invalidateSize(), 120);
+    }
+    const rota = com.slice(0, 10).map(v => v.lat + "," + v.lon);
+    const gm = rota.length ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + rota[rota.length - 1] + (rota.length > 1 ? "&waypoints=" + encodeURIComponent(rota.slice(0, -1).join("|")) : "") : "";
+    $("mp-lista").innerHTML = (gm ? `<a class="btn" target="_blank" rel="noopener" href="${esc(gm)}" style="margin-bottom:8px">🧭 Abrir a rota no Google Maps</a>` : "")
+      + com.map((v, i) => `<div class="mp-item"><div class="mp-n ${v.status === "concluida" ? "feita" : ""}" style="flex:none">${i + 1}</div><div class="grow"><b>${esc(v.nome)}</b><div class="muted" style="font-size:.88rem">${esc(v.cidade || "")}${v.status === "concluida" ? " · feita" : ""}</div></div></div>`).join("")
+      + (sem.length ? `<p class="muted" style="margin:12px 0 4px">Sem localização no cadastro (não aparecem no mapa):</p>` + sem.map(v => `<div class="mp-item"><div class="grow"><b>${esc(v.nome)}</b><div class="muted" style="font-size:.88rem">${esc(v.cidade || "")}</div></div></div>`).join("") : "")
+      + (!V.length ? '<p class="muted">Nenhuma visita neste dia.</p>' : "");
+  } catch (e) { $("mp-lista").innerHTML = `<div class="erro on">${esc(amigavel(e))}</div>`; }
+}
 
 /* ---------- BALÃO DE AJUDA, SUGESTÕES E APRESENTAÇÃO (padrão da casa) ---------- */
 const BL = { tipo:"duvida", aba:"enviar" };
