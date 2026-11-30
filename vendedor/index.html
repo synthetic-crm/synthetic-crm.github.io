@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261130-115113">
+<meta name="app-versao" content="20261130-115824">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -217,8 +217,8 @@
     <ul class="ac" id="a-lista"></ul>
     <p style="margin:6px 0"><b>Para quê:</b> acompanhar e registrar as visitas de trabalho, organizar rotas melhores e apoiar a gestão comercial. Esses registros também servem para a empresa acompanhar o seu trabalho externo.</p>
     <p style="margin:6px 0"><b>Quem vê:</b> você, a sua gerência e supervisão, a diretoria, o analista comercial e o administrador do sistema.</p>
-    <p style="margin:6px 0"><b>Por quanto tempo:</b> as informações ficam guardadas por tempo limitado, definido pela empresa e informado a você.</p>
-    <p style="margin:6px 0"><b>Seus direitos:</b> você pode pedir à gerência para saber quais dados seus estão registrados, corrigir ou tirar dúvidas.</p>
+    <p style="margin:6px 0"><b>Por quanto tempo:</b> a sua localização e as fotos ficam guardadas por <b>12 meses</b> e depois são apagadas. O texto do relatório da visita fica na ficha do cliente, como histórico comercial.</p>
+    <p style="margin:6px 0"><b>Seus direitos:</b> você pode pedir à gerência, a qualquer momento, para saber quais dados seus estão registrados, corrigir ou tirar dúvidas. O ditado por voz usa o reconhecimento de fala do seu celular; o app não guarda o áudio, só o texto que você confere e envia.</p>
     <label class="chk"><input type="checkbox" id="a-ok"> <span>Li e estou ciente do que é registrado.</span></label>
     <div class="erro" id="a-erro"></div>
     <button class="btn ok" id="a-btn" disabled>Começar</button>
@@ -287,7 +287,7 @@ const SUPABASE_URL = "https://kszwycktftzpmxzpyvdt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_vI74WHyJWs2hm-4wlRfVhw__FKP8Vl2";   // chave pública por desenho: o banco protege tudo com login, RLS e funções
 if (!window.supabase) { document.body.innerHTML = '<div style="padding:40px 20px;text-align:center;font-family:system-ui"><h2>Sem internet</h2><p>Abra o app de novo quando tiver sinal.</p><button onclick="location.reload()" style="min-height:52px;padding:0 24px;font-size:1.1rem">Tentar de novo</button></div>'; throw new Error("sem supabase"); }
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);   // mesma sessão do CRM (mesmo endereço)
-const VERSAO_ACEITE = "2";
+const VERSAO_ACEITE = "3";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const S = { eu:null, rota:[], pos:null, perto:false, sel:null, seller:null, sellers:[], semDia:null };
@@ -832,7 +832,7 @@ function blDesenha(){
     f.innerHTML = topo + `<div class="apres"><p><b>Synthetic Comercial</b> é o aplicativo do vendedor de campo da Synthetic. Faz parte da Torre de Controle - Synthetic.</p>
       <h3>O que ele faz</h3><ul><li><b>Lê</b> as suas vendas e a sua carteira no sistema.</li><li><b>Junta</b> tudo: quem visitar, o que ele costuma comprar e o que oferecer a mais.</li><li><b>Cria</b> a sua rota, abre o Waze e guarda o relatório de cada visita.</li></ul>
       <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in.</li><li>O relatório que você conta no check-out.</li></ul>
-      <p>Você vê tudo o que é registrado sobre você. O prazo de guarda desses dados é definido pela empresa e será informado a você.</p>
+      <p>Você vê tudo o que é registrado sobre você. A localização e as fotos ficam guardadas por 12 meses e depois são apagadas.</p>
       <h3>Como usar no dia a dia</h3><ul><li>Hoje: a rota do dia, com o mínimo de 3 visitas.</li><li>Chegou: check-in com foto. Saiu: check-out com o relatório (pode falar).</li><li>Clientes e Vendas: a sua carteira, o histórico de cada cliente e as suas vendas.</li></ul>
       <h3>Versão nova toda segunda</h3><p>Toda segunda-feira sai uma versão nova, com melhorias. Se algo não funcionar e impedir o uso, escolha "Urgente" aqui no 💬: resolvemos em até 48 horas.</p></div>
       <button class="btn" id="bl-ok" type="button" style="margin-top:12px">Entendi</button>`;
