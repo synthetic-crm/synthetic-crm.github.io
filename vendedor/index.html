@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261130-153526">
+<meta name="app-versao" content="20261130-160339">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -190,6 +190,13 @@
   #mp-lista{ flex:1; overflow:auto; padding:10px 14px 24px; }
   .mp-n{ width:30px; height:30px; border-radius:50%; background:var(--brand); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35); font-size:.95rem; }
   .mp-n.feita{ background:#3f7a00; } .mp-item{ display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); font-size:1rem; }
+  /* pedido sugerido */
+  .pd-linha{ display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .pd-linha .nm{ flex:1; min-width:0; overflow-wrap:anywhere; } .pd-linha .nm b{ font-size:1rem; } .pd-linha small{ color:var(--muted); display:block; }
+  .pd-qtd{ display:flex; align-items:center; gap:6px; } .pd-qtd button{ width:44px; height:44px; border-radius:12px; border:1.5px solid #cfdde6; background:#fff; font-size:1.4rem; font-weight:800; color:var(--brand); }
+  .pd-qtd span{ min-width:30px; text-align:center; font-weight:800; font-size:1.1rem; }
+  .pd-total{ position:sticky; bottom:0; background:#fff; border-top:2px solid var(--brand); padding:12px 4px; display:flex; justify-content:space-between; align-items:center; font-size:1.2rem; font-weight:800; }
+  #pd-assina{ width:100%; height:180px; border:2px dashed #9fb4c3; border-radius:14px; background:#fff; touch-action:none; }
 </style>
 </head>
 <body>
@@ -281,6 +288,12 @@
   </div>
 </section>
 
+<!-- pedido sugerido -->
+<section class="tela" id="t-pedido">
+  <header class="hero curto"><div class="hero-top"><button class="ib" id="pd-volta" aria-label="Voltar"></button><div class="grow"><h1 id="pd-titulo" style="font-size:1.45rem">Pedido</h1><p class="hero-sub" id="pd-sub" style="text-transform:none"></p></div></div></header>
+  <div class="corpo"><div class="erro" id="pd-erro"></div><div id="pd-corpo"></div></div>
+</section>
+
 <!-- mapa da rota -->
 <div id="mp-fundo"><div id="mp-in"><div id="mp-top"><h2 id="mp-t">Mapa da rota</h2><button class="lk" id="mp-x" type="button" style="font-size:1.6rem;min-height:44px;min-width:44px">×</button></div><div id="mp-map"></div><div id="mp-lista"></div></div></div>
 <!-- balão de ajuda, sugestões e apresentação do app -->
@@ -356,7 +369,7 @@ const vazio = (titulo, texto, botoes) => `<div class="card vazio"><svg width="86
 $("tabbar").innerHTML = [["t-semana", "cal", "Semana"], ["t-hoje", "pin", "Hoje"], ["t-carteira", "users", "Clientes"], ["t-vendas", "chart", "Vendas"]]
   .map(([id, i, t]) => `<button data-tab="${id}"><span class="pl">${ic(i, 24)}</span>${t}</button>`).join("");
 ["h-atualiza", "sm-atualiza", "vd-atualiza", "c-atualiza"].forEach(i => { $(i).innerHTML = ic("refresh", 22); });
-$("v-volta").innerHTML = ic("back", 24, 2.2); $("c-lupa").innerHTML = ic("search", 20);
+$("v-volta").innerHTML = ic("back", 24, 2.2); $("pd-volta").innerHTML = ic("back", 24, 2.2); $("c-lupa").innerHTML = ic("search", 20);
 $("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Tirada no check-in. Não fotografe pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."]]
   .map(([i, t, d]) => `<li><i>${ic(i, 20)}</i><span><b>${t}</b><br><span class="muted">${d}</span></span></li>`).join("");
 
@@ -548,7 +561,8 @@ function pintaVisita(){
   else acao = passos(v.status) + `<div class="card">${pill(ST[v.status][0], ST[v.status][1])}${v.checkin_em ? `<p style="margin:10px 0 0">Check-in às ${esc(hora(v.checkin_em))}${v.checkout_em ? `, check-out às ${esc(hora(v.checkout_em))}` : ""}.</p>` : ""}
     ${v.resultado ? `<p style="margin:8px 0 0"><b>${esc((RES.find(r => r[0] === v.resultado) || [0, v.resultado])[1])}</b></p>` : ""}${v.observacao ? `<p style="white-space:pre-wrap;margin:8px 0 0">${esc(v.observacao)}</p>` : ""}</div>`;
   const comHist = v.dias_sem_comprar != null || v.fat_12m != null;
-  c.innerHTML = acoesRapidas(wa, waze) + (v.status === "em_visita" ? ofertaHtml() + acao : acao + ofertaHtml()) + dados + (comHist ? historicoHtml() : "") + oferta;
+  c.innerHTML = acoesRapidas(wa, waze) + (v.status === "em_visita" ? ofertaHtml() + (ver ? "" : pedidoBtnHtml()) + acao : acao + ofertaHtml() + (ver ? "" : pedidoBtnHtml())) + dados + (comHist ? historicoHtml() : "") + oferta;
+  if (!ver) ligaPedidoBtn(v.pessoa_id, v.nome, v.telefone, v.contato, "t-visita");
   if (comHist) ligaHistorico(v.pessoa_id);   // durante a visita, o que oferecer vem primeiro
   ligaOferta(v.pessoa_id, v.dias_sem_comprar != null || v.fat_12m != null ? "revisao" : "pesquisa", wa, v.nome);
   if (!ver && v.status === "planejada") ligaCheckin(); if (!ver && v.status === "em_visita") ligaCheckout();
@@ -736,14 +750,14 @@ function pintaCliente(){
   const c = S.cl, el = $("v-corpo"), ver = soVer(), wa = tel(c.telefone), g = GRP[c.grupo] || ["", ""];
   $("v-titulo").textContent = c.nome; $("v-sub").textContent = [c.cidade, c.uf].filter(Boolean).join(" · ");
   const end = [c.endereco, c.cidade, c.uf].filter(Boolean).join(", "), waze = wazeDe(c);
-  el.innerHTML = acoesRapidas(wa, waze) + ofertaHtml() + `<div class="card"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${av(c.nome, true)}<div>${pill(g[0], g[1])}<div class="muted" style="margin-top:4px">${esc(c.contato || "Sem contato cadastrado")}</div></div></div>
+  el.innerHTML = acoesRapidas(wa, waze) + ofertaHtml() + (ver ? "" : pedidoBtnHtml()) + `<div class="card"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${av(c.nome, true)}<div>${pill(g[0], g[1])}<div class="muted" style="margin-top:4px">${esc(c.contato || "Sem contato cadastrado")}</div></div></div>
       <div class="tiles"><div class="tile"><small>Última compra</small><b>${c.ultima_compra ? new Date(c.ultima_compra + "T12:00").toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" }) : "—"}</b><small>${c.dias_sem_comprar != null ? "há " + c.dias_sem_comprar + " dias" : ""}</small></div>
         <div class="tile"><small>Compra por mês</small><b>${real2(c.valor_mensal).replace(",00", "")}</b></div>
         <div class="tile"><small>12 meses</small><b>${reais(c.fat_12m)}</b></div>
         <div class="tile"><small>Compra a cada</small><b>${c.ciclo_medio_dias ? c.ciclo_medio_dias + " dias" : "—"}</b></div></div>
       ${c.valor_mix_perdido > 0 ? `<div class="aviso" style="margin-bottom:0">Parou de levar produtos que somavam <b>${reais(c.valor_mix_perdido)}</b> em 12 meses.</div>` : ""}
       <div class="dado" style="margin-top:8px"><span>Endereço</span><span>${esc(end || "Sem endereço no cadastro")}</span></div></div>${historicoHtml()}${ver ? "" : `<button class="btn suave" id="cl-rota">${ic("pin", 20)} Adicionar à rota de hoje</button>`}`;
-  ligaOferta(c.pessoa_id, c.dias_sem_comprar != null ? "revisao" : "pesquisa", wa, c.nome); ligaHistorico(c.pessoa_id);
+  ligaOferta(c.pessoa_id, c.dias_sem_comprar != null ? "revisao" : "pesquisa", wa, c.nome); ligaHistorico(c.pessoa_id); if (!ver) ligaPedidoBtn(c.pessoa_id, c.nome, c.telefone, c.contato, "t-visita");
   const add = $("cl-rota"); if (add) add.addEventListener("click", async () => {
     add.disabled = true; const { error } = await sb.rpc("app_adicionar_visita", { p_pessoa:c.pessoa_id });
     if (error) { add.disabled = false; toast(amigavel(error)); return; } S.rota = []; toast("Cliente adicionado à rota de hoje."); add.innerHTML = ic("check", 20, 2.6) + " Na rota de hoje"; });
@@ -886,6 +900,128 @@ async function abreMapa(dia){
       + (sem.length ? `<p class="muted" style="margin:12px 0 4px">Sem localização no cadastro (não aparecem no mapa):</p>` + sem.map(v => `<div class="mp-item"><div class="grow"><b>${esc(v.nome)}</b><div class="muted" style="font-size:.88rem">${esc(v.cidade || "")}</div></div></div>`).join("") : "")
       + (!V.length ? '<p class="muted">Nenhuma visita neste dia.</p>' : "");
   } catch (e) { $("mp-lista").innerHTML = `<div class="erro on">${esc(amigavel(e))}</div>`; }
+}
+
+/* ---------- PEDIDO SUGERIDO: última venda + cross-sell, aprovação, WhatsApp com PDF e assinatura ---------- */
+const PD = { pessoa:null, nome:"", tel:"", contato:"", itens:[], cross:[], id:null, status:null, volta:"t-carteira", assin:null };
+const R$ = v => Number(v || 0).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+function pedidoBtnHtml(){ return `<button class="btn" id="pd-montar" type="button" style="margin-bottom:14px">🧾 Montar pedido sugerido</button>`; }
+function ligaPedidoBtn(pid, nome, tel, contato, volta){ const b = $("pd-montar"); if (b) b.addEventListener("click", () => abrePedido(pid, nome, tel, contato, volta)); }
+$("pd-volta").addEventListener("click", () => { tela(PD.volta || "t-carteira"); });
+async function abrePedido(pid, nome, tel, contato, volta){
+  Object.assign(PD, { pessoa:pid, nome, tel:tel || "", contato:contato || "", itens:[], cross:[], id:null, status:null, volta:volta || "t-carteira", assin:null });
+  tela("t-pedido"); $("pd-titulo").textContent = "Pedido sugerido"; $("pd-sub").textContent = nome; mostraErro("pd-erro", "");
+  $("pd-corpo").innerHTML = '<p class="muted">Montando o pedido a partir da última venda…</p>';
+  const { data, error } = await sb.rpc("app_pedido_sugestao", { p_pessoa:pid });
+  if (error) { $("pd-corpo").innerHTML = ""; mostraErro("pd-erro", amigavel(error)); return; }
+  PD.itens = ((data.ultima && data.ultima.itens) || []).map(i => ({ code:i.code, produto:i.produto, qtd:Number(i.qtd) || 1, preco:Number(i.preco), origem:"ultima" }));
+  PD.cross = data.cross || []; PD.ultima = data.ultima || null; pintaPedido();
+}
+const pdTotal = () => PD.itens.reduce((t, i) => t + i.qtd * i.preco, 0);
+function pintaPedido(){
+  const u = PD.ultima, c = $("pd-corpo");
+  if (PD.status) { pintaPedidoFechado(); return; }
+  c.innerHTML = `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 4px">Itens do pedido</h2>
+    <p class="muted" style="margin:0 0 6px">${u ? "Baseado na última compra, de " + esc(dmx(u.data)) + "." : "Este cliente ainda não tem compra anterior: some os produtos abaixo."} Você ajusta só a quantidade; o preço é o último praticado.</p>
+    ${PD.itens.map((i, k) => `<div class="pd-linha"><div class="nm"><b>${esc(i.produto)}</b><small>${R$(i.preco)} cada${i.origem === "cross" ? " · sugestão nova" : ""}</small></div><div class="pd-qtd"><button type="button" data-m="${k}" aria-label="Diminuir">−</button><span>${i.qtd}</span><button type="button" data-p="${k}" aria-label="Aumentar">+</button></div></div>`).join("") || '<p class="muted">Nenhum item. Some um produto abaixo.</p>'}
+    <div class="pd-total"><span>Total</span><span>${R$(pdTotal())}</span></div></div>
+    ${PD.cross.length ? `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 4px">💡 Cross-sell: some ao pedido</h2><p class="muted" style="margin:0 0 6px">Produtos que outros clientes seus compram e este ainda não levou.</p>
+      ${PD.cross.filter(x => !PD.itens.some(i => i.code === x.code)).map(x => `<div class="pd-linha"><div class="nm"><b>${esc(x.produto)}</b><small>${R$(x.preco)} · ${x.clientes} clientes compram</small></div><button class="btn suave mini" type="button" data-x="${esc(x.code)}" style="width:auto">+ Somar</button></div>`).join("") || '<p class="muted">Todas as sugestões já estão no pedido.</p>'}</div>` : ""}
+    <button class="btn ok" id="pd-aprovar" type="button" ${PD.itens.length ? "" : "disabled"}>Aprovar pedido</button>
+    <p class="dica">Ao aprovar, o pedido é registrado e você escolhe como enviar ao cliente e como fechar.</p>`;
+  c.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { const i = PD.itens[+b.dataset.m]; i.qtd = Math.max(0, i.qtd - 1); if (!i.qtd) PD.itens.splice(+b.dataset.m, 1); pintaPedido(); }));
+  c.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { PD.itens[+b.dataset.p].qtd += 1; pintaPedido(); }));
+  c.querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", () => { const x = PD.cross.find(y => y.code === b.dataset.x); PD.itens.push({ code:x.code, produto:x.produto, qtd:1, preco:Number(x.preco), origem:"cross" }); pintaPedido(); }));
+  $("pd-aprovar").addEventListener("click", async () => {
+    const b = $("pd-aprovar"); b.disabled = true; b.textContent = "Registrando…"; mostraErro("pd-erro", "");
+    const { data, error } = await sb.rpc("app_pedido_criar", { p_pessoa:PD.pessoa, p_itens:PD.itens.map(i => ({ code:i.code, produto:i.produto, qtd:i.qtd, preco:i.preco, origem:i.origem })), p_visita:(S.sel && S.sel.pessoa_id === PD.pessoa) ? S.sel.visita_id : null });
+    if (error) { b.disabled = false; b.textContent = "Aprovar pedido"; mostraErro("pd-erro", amigavel(error)); return; }
+    PD.id = data; PD.status = "rascunho"; pintaPedidoFechado();
+  });
+}
+function pdTexto(){
+  const L = PD.itens.map(i => `• ${i.qtd} × ${i.produto} — ${R$(i.qtd * i.preco)}`).join("\n");
+  return `Olá${PD.contato ? ", " + PD.contato.split(" ")[0] : ""}! Segue o pedido sugerido para ${PD.nome}:\n\n${L}\n\nTotal: ${R$(pdTotal())}\n\nSe estiver de acordo, é só confirmar por aqui. Obrigado! — Synthetic Lubrificantes`;
+}
+function pintaPedidoFechado(){
+  const c = $("pd-corpo"), fechado = PD.status === "assinado" || PD.status === "aprovado_vendedor";
+  c.innerHTML = `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 6px">${fechado ? "Pedido fechado ✅" : "Pedido aprovado"}</h2>
+    ${PD.itens.map(i => `<div class="dado"><span>${i.qtd} × ${esc(i.produto)}</span><span>${R$(i.qtd * i.preco)}</span></div>`).join("")}
+    <div class="dado"><span><b>Total</b></span><span><b>${R$(pdTotal())}</b></span></div>
+    ${PD.status === "assinado" ? `<p class="muted" style="margin:8px 0 0">Assinado por ${esc(PD.assin || "")}.</p>` : ""}${PD.status === "aprovado_vendedor" ? `<p class="muted" style="margin:8px 0 0">OK do vendedor: ${esc(PD.just || "")}</p>` : ""}</div>
+    <button class="btn" id="pd-zap" type="button">📲 Enviar ao cliente (WhatsApp + PDF)</button>
+    ${fechado ? "" : `<div class="linha" style="margin-top:10px"><button class="btn suave" id="pd-ass" type="button">✍️ Assinatura do cliente</button><button class="btn suave" id="pd-ok" type="button">✔ OK do vendedor</button></div>
+    <div style="text-align:center"><button class="lk" id="pd-edita" type="button">Voltar e editar</button></div>`}
+    ${fechado ? `<p class="dica">O pedido está registrado. O administrativo lança no Fácil123. Para guardar a prova, envie o PDF acima.</p>` : ""}`;
+  $("pd-zap").addEventListener("click", pdEnviar);
+  if (!fechado) { $("pd-ass").addEventListener("click", pdTelaAssina); $("pd-ok").addEventListener("click", pdTelaOk); $("pd-edita").addEventListener("click", () => { PD.status = null; PD.id = null; pintaPedido(); }); }
+}
+let JSPDF = null;
+function carregaJsPdf(){
+  if (JSPDF) return JSPDF;
+  JSPDF = new Promise((ok, err) => { const j = document.createElement("script"); j.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; j.onload = ok; j.onerror = () => { JSPDF = null; err(new Error("Não consegui gerar o PDF agora. Verifique o sinal.")); }; document.head.appendChild(j); });
+  return JSPDF;
+}
+async function pdBlob(){
+  await carregaJsPdf();
+  const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" }); let y = 18;
+  doc.setFontSize(16); doc.text("Pedido sugerido · Synthetic Lubrificantes", 14, y); y += 8;
+  doc.setFontSize(10); doc.text("Cliente: " + PD.nome, 14, y); y += 5; doc.text("Data: " + new Date().toLocaleDateString("pt-BR") + (S.eu && S.eu.nome ? " · Vendedor: " + S.eu.nome : ""), 14, y); y += 9;
+  doc.setFontSize(10); doc.setFont(undefined, "bold"); doc.text("Qtd", 14, y); doc.text("Produto", 28, y); doc.text("Unit.", 140, y); doc.text("Total", 170, y); doc.setFont(undefined, "normal"); y += 2; doc.line(14, y, 196, y); y += 6;
+  PD.itens.forEach(i => { const nm = doc.splitTextToSize(String(i.produto), 106); doc.text(String(i.qtd), 14, y); doc.text(nm, 28, y); doc.text(R$(i.preco), 140, y); doc.text(R$(i.qtd * i.preco), 170, y); y += 6 * nm.length; if (y > 255) { doc.addPage(); y = 18; } });
+  doc.line(14, y, 196, y); y += 7; doc.setFont(undefined, "bold"); doc.text("Total: " + R$(pdTotal()), 170, y, { align:"right" }); doc.setFont(undefined, "normal"); y += 12;
+  doc.setFontSize(9); doc.text(doc.splitTextToSize("Pedido sujeito a análise de crédito e disponibilidade de estoque. Os preços são os últimos praticados com o cliente. Será lançado no sistema da Synthetic após a confirmação.", 180), 14, y); y += 14;
+  if (PD.status === "assinado" && PD.assinImg) { doc.setFontSize(10); doc.text("Assinatura do cliente: " + (PD.assin || ""), 14, y); y += 3; doc.addImage(PD.assinImg, "PNG", 14, y, 70, 26); y += 30; }
+  if (PD.status === "aprovado_vendedor") { doc.setFontSize(10); doc.text(doc.splitTextToSize("OK do vendedor. Justificativa: " + (PD.just || ""), 180), 14, y); }
+  return doc.output("blob");
+}
+async function pdEnviar(){
+  const b = $("pd-zap"); b.disabled = true; b.textContent = "Gerando o PDF…";
+  try {
+    const blob = await pdBlob(), nome = "pedido-" + PD.nome.replace(/[^a-z0-9]+/gi, "-").slice(0, 30).toLowerCase() + ".pdf", f = new File([blob], nome, { type:"application/pdf" });
+    if (PD.id && PD.status === "rascunho") { sb.rpc("app_pedido_enviado", { p_id:PD.id }); PD.status = "rascunho"; }
+    if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], text:pdTexto() }); }
+    else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      const w = tel(PD.tel); window.open(w ? waLink(w, pdTexto()) : "https://wa.me/?text=" + encodeURIComponent(pdTexto()), "_blank"); toast("PDF baixado. Anexe no WhatsApp que abriu."); }
+  } catch (e) { if (!/abort|cancel/i.test(String(e && (e.name || e.message)))) mostraErro("pd-erro", amigavel(e)); }
+  b.disabled = false; b.textContent = "📲 Enviar ao cliente (WhatsApp + PDF)";
+}
+function pdTelaAssina(){
+  $("pd-corpo").innerHTML = `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 4px">Assinatura do cliente</h2><p class="muted" style="margin:0 0 8px">Entregue o celular ao cliente. Total do pedido: <b>${R$(pdTotal())}</b>.</p>
+    <label class="muted" for="pd-nome">Nome de quem assina</label><input id="pd-nome" type="text" maxlength="120" autocomplete="off" style="width:100%;min-height:48px;border:1.5px solid #d6e0e8;border-radius:12px;padding:0 12px;font:inherit;margin-bottom:10px" value="${esc(PD.contato || "")}">
+    <canvas id="pd-assina" width="640" height="360"></canvas><div class="erro" id="pd-erro2"></div>
+    <div class="linha" style="margin-top:10px"><button class="btn suave" id="pd-limpa" type="button">Limpar</button><button class="btn ok" id="pd-conf" type="button">Confirmar assinatura</button></div>
+    <div style="text-align:center"><button class="lk" id="pd-cancela" type="button">Cancelar</button></div></div>`;
+  const cv = $("pd-assina"), cx = cv.getContext("2d"); cx.lineWidth = 4; cx.lineCap = "round"; cx.strokeStyle = "#0f1f2a"; let des = false, tem = false;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.addEventListener("pointerdown", e => { des = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); cx.beginPath(); cx.moveTo(x, y); e.preventDefault(); });
+  cv.addEventListener("pointermove", e => { if (!des) return; const [x, y] = pt(e); cx.lineTo(x, y); cx.stroke(); tem = true; e.preventDefault(); });
+  const fim = () => { des = false; }; cv.addEventListener("pointerup", fim); cv.addEventListener("pointercancel", fim);
+  $("pd-limpa").addEventListener("click", () => { cx.clearRect(0, 0, cv.width, cv.height); tem = false; });
+  $("pd-cancela").addEventListener("click", pintaPedidoFechado);
+  $("pd-conf").addEventListener("click", async () => {
+    const nome = $("pd-nome").value.trim(); mostraErro("pd-erro2", "");
+    if (nome.length < 3) { mostraErro("pd-erro2", "Escreva o nome de quem assina."); return; }
+    if (!tem) { mostraErro("pd-erro2", "Peça ao cliente para assinar no quadro."); return; }
+    const img = cv.toDataURL("image/png"), b = $("pd-conf"); b.disabled = true; b.textContent = "Registrando…";
+    const { error } = await sb.rpc("app_pedido_assinar", { p_id:PD.id, p_modo:"cliente", p_nome:nome, p_img:img, p_just:null });
+    if (error) { b.disabled = false; b.textContent = "Confirmar assinatura"; mostraErro("pd-erro2", amigavel(error)); return; }
+    PD.status = "assinado"; PD.assin = nome; PD.assinImg = img; toast("Pedido assinado!"); pintaPedidoFechado();
+  });
+}
+function pdTelaOk(){
+  $("pd-corpo").innerHTML = `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 4px">OK do vendedor</h2><p class="muted" style="margin:0 0 8px">Use quando o cliente aprovou, mas não deu para colher a assinatura. Conte o motivo e como o cliente confirmou (ex.: confirmou por WhatsApp às 15h).</p>
+    <textarea id="pd-just" maxlength="1000" rows="4" placeholder="Motivo do OK do vendedor…" style="width:100%;border:1.5px solid #d6e0e8;border-radius:12px;padding:12px;font:inherit"></textarea><div class="erro" id="pd-erro2"></div>
+    <div class="linha" style="margin-top:10px"><button class="btn suave" id="pd-cancela" type="button">Cancelar</button><button class="btn ok" id="pd-conf" type="button">Confirmar OK</button></div></div>`;
+  $("pd-cancela").addEventListener("click", pintaPedidoFechado);
+  $("pd-conf").addEventListener("click", async () => {
+    const j = $("pd-just").value.trim(); mostraErro("pd-erro2", "");
+    if (j.length < 15) { mostraErro("pd-erro2", "Conte o motivo com pelo menos 15 caracteres."); return; }
+    const b = $("pd-conf"); b.disabled = true; b.textContent = "Registrando…";
+    const { error } = await sb.rpc("app_pedido_assinar", { p_id:PD.id, p_modo:"vendedor", p_nome:null, p_img:null, p_just:j });
+    if (error) { b.disabled = false; b.textContent = "Confirmar OK"; mostraErro("pd-erro2", amigavel(error)); return; }
+    PD.status = "aprovado_vendedor"; PD.just = j; toast("Pedido fechado com OK do vendedor."); pintaPedidoFechado();
+  });
 }
 
 /* ---------- BALÃO DE AJUDA, SUGESTÕES E APRESENTAÇÃO (padrão da casa) ---------- */
