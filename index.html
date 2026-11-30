@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261130-113826">
+<meta name="crm-versao" content="20261130-115127">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13089,7 +13089,11 @@ async function avVisitas(box){
       <td>${ST[r.status] || r.status}${r.motivo_nao_visita ? `<div class="tb-rodape" style="margin:0">${escapeHtml(r.motivo_nao_visita)}</div>` : ''}</td><td>${hh(r.checkin_em)}</td><td>${hh(r.checkout_em)}</td><td class="n">${r.minutos != null ? r.minutos : '—'}</td>
       <td>${escapeHtml(RES[r.resultado] || '')}${r.observacao ? `<div class="tb-rodape" style="margin:0;white-space:normal;max-width:360px">${escapeHtml(r.observacao)}</div>` : ''}</td>
       <td>${r.foto ? `<button class="om-cancel av-foto" data-f="${escapeHtml(r.foto)}">Ver foto</button>` : (r.sem_foto ? `<span class="tb-rodape" style="margin:0">sem foto: ${escapeHtml(r.sem_foto)}</span>` : '—')}</td>
-      <td>${r.dist_m == null ? '<span class="tb-rodape" style="margin:0">sem coordenada do cliente</span>' : r.dist_m < 1000 ? r.dist_m + ' m' : (r.dist_m / 1000).toFixed(1).replace('.', ',') + ' km'}${r.motivo_longe ? `<div style="color:#b36b00;font-weight:700;font-size:.8rem">⚠ longe: ${escapeHtml(r.motivo_longe)}</div>` : ''}${r.dist_m != null && r.checkin_em ? `<div><button class="om-cancel av-refaz" data-v="${escapeHtml(r.visita_id)}" title="Apaga o ponto confirmado deste cliente; o próximo check-in com foto e GPS preciso confirma de novo">Refazer localização</button></div>` : ''}${r.precisao ? `<div class="tb-rodape" style="margin:0">GPS ±${Math.round(r.precisao)} m</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="vazio">Nenhuma visita neste dia. A rota é montada quando o vendedor abre o app pela primeira vez no dia.</td></tr>'}</tbody></table></div>`;
+      <td>${r.dist_m == null ? '<span class="tb-rodape" style="margin:0">sem coordenada do cliente</span>' : r.dist_m < 1000 ? r.dist_m + ' m' : (r.dist_m / 1000).toFixed(1).replace('.', ',') + ' km'}${r.motivo_longe ? `<div style="color:#b36b00;font-weight:700;font-size:.8rem">⚠ longe: ${escapeHtml(({ endereco_errado:'endereço do cadastro errado', mudou:'cliente mudou de endereço', outro_local:'cliente em outro local', gps_impreciso:'GPS impreciso' })[r.motivo_longe] || r.motivo_longe)}</div>${r.motivo_longe !== 'gps_impreciso' ? `<div><button class="om-save av-aprova" data-v="${escapeHtml(r.visita_id)}" title="Usa o ponto deste check-in como a localização confirmada do cliente (o Waze e os 50 m passam a usá-lo)">Aprovar este ponto</button></div>` : ''}` : ''}${r.dist_m != null && r.checkin_em ? `<div><button class="om-cancel av-refaz" data-v="${escapeHtml(r.visita_id)}" title="Apaga o ponto confirmado deste cliente; o próximo check-in com foto e GPS preciso confirma de novo">Refazer localização</button></div>` : ''}${r.precisao ? `<div class="tb-rodape" style="margin:0">GPS ±${Math.round(r.precisao)} m</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="vazio">Nenhuma visita neste dia. A rota é montada quando o vendedor abre o app pela primeira vez no dia.</td></tr>'}</tbody></table></div>`;
+  box.querySelectorAll('.av-aprova').forEach(b=> b.addEventListener('click', async ()=>{
+    if(!confirm('Aprovar este ponto como a localização do cliente? Se já havia um ponto confirmado, ele é trocado.')) return;
+    const { error } = await sb.rpc('app_loc_aprovar_visita', { p_visita:b.dataset.v }); if(error){ showToast(errAmigavel(error)); return; }
+    showToast('Ponto aprovado: o Waze e a medição de 50 m passam a usá-lo.'); uso('clique', 'app vendedor: aprovar localização'); b.remove(); }));
   box.querySelectorAll('.av-refaz').forEach(b=> b.addEventListener('click', async ()=>{
     if(!confirm('Refazer a localização deste cliente? O ponto confirmado é apagado e o próximo check-in com foto e GPS preciso confirma de novo.')) return;
     const { error } = await sb.rpc('app_loc_refazer_visita', { p_visita:b.dataset.v }); if(error){ showToast(errAmigavel(error)); return; }
