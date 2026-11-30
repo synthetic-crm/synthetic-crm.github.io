@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261127-101727">
+<meta name="app-versao" content="20261130-113343">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -364,7 +364,9 @@ async function boot(){
     tela("t-login"); mostraErro("l-erro", "Seu usuário não tem acesso ao app. Fale com o administrador.");
     try { await sb.auth.signOut({ scope:"local" }); } catch (e) {} return;
   }
-  S.eu = data;
+  S.eu = data; S.interno = false;
+  // vendedor da equipe interna (vendas por telefone) trabalha na tela Hoje do sistema, não em visita de campo
+  if (data.seller_id) { try { const { data: tp } = await sb.from("crm_vendedor_tipo").select("tipo").eq("seller_id", data.seller_id).maybeSingle(); S.interno = !!(tp && tp.tipo === "interno"); } catch (e) {} }
   if (!data.aceite) { tela("t-aceite"); return; }
   abreHoje();
 }
@@ -388,7 +390,16 @@ async function abreHoje(){
     $("h-sel").addEventListener("change", e => { S.seller = e.target.value ? Number(e.target.value) : null; S.cart = null; S.sem = null; carregaRota(); });
     if (!S.seller) { $("h-lista").innerHTML = ""; $("h-prog").innerHTML = ""; $("h-prox").innerHTML = vazio("Escolha um vendedor", "Selecione quem você quer acompanhar na lista acima. Você vê a rota, a semana, os clientes e as vendas dele, só para olhar."); return; }
   } else $("h-gestao").innerHTML = "";
+  if (S.interno && !S.seller) { mostraInterno(); return; }
   carregaRota();
+}
+function mostraInterno(){
+  $("h-prog").innerHTML = ""; $("h-lista").innerHTML = ""; $("h-perto").hidden = true;
+  $("h-prox").innerHTML = `<div class="card"><h2 style="font-size:1.2rem;margin-bottom:6px">Você é da equipe interna</h2>
+    <p style="margin:0 0 10px">O app de visita é para quem trabalha na rua. O seu dia é feito pela tela <b>Hoje</b> do sistema, no computador: quem ligar, o que oferecer e o registro de cada contato.</p>
+    <p class="muted" style="margin:0 0 12px">Aqui no celular você ainda pode ver a sua carteira de clientes, o histórico de compras de cada um e as suas vendas.</p>
+    <a class="btn" href="https://synthetic-crm.github.io/" target="_blank" rel="noopener">Abrir o sistema</a>
+    <div class="linha" style="margin-top:10px"><button class="btn suave" onclick="abreCarteira()">${ic("users", 20)} Ver meus clientes</button></div></div>`;
 }
 async function carregaRota(){
   mostraErro("h-erro", ""); $("h-prog").innerHTML = ""; $("h-prox").innerHTML = ""; $("h-lista").innerHTML = skel(3);
@@ -797,7 +808,7 @@ document.querySelectorAll("#tabbar button").forEach(b => b.addEventListener("cli
   if (b.dataset.tab === "t-carteira") abreCarteira();
   else if (b.dataset.tab === "t-semana") abreSemana();
   else if (b.dataset.tab === "t-vendas") abreVendas();
-  else { tela("t-hoje"); if (S.rota && S.rota.length) desenhaLista(); else carregaRota(); }
+  else { tela("t-hoje"); if (S.interno && !S.seller) mostraInterno(); else if (S.rota && S.rota.length) desenhaLista(); else carregaRota(); }
 }));
 
 /* ---------- instalar e versão nova ---------- */
