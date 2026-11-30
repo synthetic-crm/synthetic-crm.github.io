@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261127-102637">
+<meta name="crm-versao" content="20261130-113724">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1428,7 +1428,7 @@
   .hj2-motivo{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px;} .hj2-motivo i{ width:8px; height:8px; border-radius:50%; flex:none;}
   .hj2-sug{ font-size:14px; color:var(--ink-soft);} .hj2-meta{ font-size:13px; color:var(--ink-faint);}
   .hj2-valor{ flex:none; text-align:right; min-width:110px;} .hj2-valor small{ display:block; font-size:12.5px; color:var(--ink-faint);}
-  .hj2-acoes{ display:flex; gap:8px; flex:none;}
+  .hj2-acoes{ display:flex; gap:8px; flex:none; flex-wrap:wrap; justify-content:flex-end; max-width:460px;} .hj2-rap{ font-size:13px; padding:6px 10px;}
   .hj2-btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border-radius:10px; font:600 15px 'Barlow',sans-serif; border:1px solid transparent; text-decoration:none; cursor:pointer; white-space:nowrap;}
   .hj2-btn svg{ width:18px; height:18px;} .hj2-ico{ width:44px; padding:0;}
   .hj2-wa{ background:#17804a; color:#fff;} .hj2-wa:hover{ background:#126b3d; color:#fff;}
@@ -6266,7 +6266,9 @@ function hj2Desenhar(){
       <div class="hj2-acoes">
         ${x.zap ? `<a class="hj2-btn hj2-wa hj2-ico" data-hjcanal="whatsapp" data-hjpid="${x.p.id}" href="https://wa.me/${x.zap}" target="_blank" rel="noopener" aria-label="WhatsApp de ${escapeHtml(x.p.nome)}" title="WhatsApp">${HJ2_IC.wa}</a>` : ''}
         ${x.tel ? `<a class="hj2-btn hj2-sec hj2-ico" data-hjcanal="ligacao" data-hjpid="${x.p.id}" href="tel:${x.tel}" aria-label="Ligar para ${escapeHtml(x.p.nome)}" title="Ligar">${HJ2_IC.tel}</a>` : ''}
-        <button type="button" class="hj2-btn hj2-sec hj2-reg" data-hjreg="${x.p.id}" title="Registrar como foi o contato">Registrar</button>
+        <button type="button" class="hj2-btn hj2-sec hj2-rap" data-hjrap="naoatende" data-hjpid="${x.p.id}" title="Não atendeu: registra e marca nova tentativa amanhã">Não atendeu</button>
+        <button type="button" class="hj2-btn hj2-sec hj2-rap" data-hjrap="retorno" data-hjpid="${x.p.id}" title="Pediu retorno: registra e marca nova conversa em 1 semana">Pediu retorno</button>
+        <button type="button" class="hj2-btn hj2-sec hj2-reg" data-hjreg="${x.p.id}" title="Registrar como foi o contato, com anotação e próximo passo">Registrar</button>
         <button type="button" class="hj2-btn hj2-pri" data-hjat="${x.p.id}">Atender</button>
       </div>
     </article>`;
@@ -6312,6 +6314,7 @@ document.getElementById('view-hoje').addEventListener('click', e=>{
   const f = e.target.closest('[data-hjf]'); if(f){ HJ2.f = f.dataset.hjf; HJ2.mostrar = 40; hj2Desenhar(); return; }
   const p = e.target.closest('[data-hjp]'); if(p){ e.preventDefault(); goToPersonView(p.dataset.hjp); return; }
   const at = e.target.closest('[data-hjat]'); if(at){ atAbrir(at.dataset.hjat); return; }
+  const rp = e.target.closest('[data-hjrap]'); if(rp){ rp.disabled = true; hjqRapido(rp.dataset.hjpid, rp.dataset.hjrap, 'ligacao'); return; }
   const rg = e.target.closest('[data-hjreg]'); if(rg){ hjqAbrir(rg.dataset.hjreg, 'ligacao'); return; }
   // WhatsApp e ligação saem do CRM; quando o vendedor volta, o "Como foi?" já está aberto
   const cn = e.target.closest('[data-hjcanal]'); if(cn){ const pid = cn.dataset.hjpid, canal = cn.dataset.hjcanal; setTimeout(()=> hjqAbrir(pid, canal), 700); return; }
@@ -6368,6 +6371,14 @@ function hjqAbrir(pid, canal){
   el.hidden = false; hjqDesenhar();
   setTimeout(()=>{ const b = el.querySelector('.hjq-res button'); if(b) b.focus(); }, 50);
 }
+// registro de um toque: salva o resultado com o próximo passo padrão, sem abrir o quadro (a anotação fica para quem quiser, pelo Registrar)
+function hjqRapido(pid, k, canal){
+  const p = OP.pessoas.find(x=> x.id===pid), def = HJQ_RES.find(x=> x.k===k); if(!p || !def) return;
+  const e = OP.erp.get(pid) || {};
+  Object.assign(HJQ, { pid, canal:canal || 'ligacao', res:k, data:null, motivo:null, nota:'',
+    dias: def.dias!=null ? def.dias : Math.max(7, Math.min(60, Math.round(Number(e.ciclo_medio_dias)||30))) });
+  hjqSalvar();
+}
 function hjqFechar(){ const el = document.getElementById('hjq'); if(el){ el.hidden = true; el.innerHTML = ''; } }
 function hjqDesenhar(){
   const el = document.getElementById('hjq'), p = OP.pessoas.find(x=> x.id===HJQ.pid); if(!el || !p) return;
@@ -6408,13 +6419,13 @@ function hjqClique(ev){
 document.addEventListener('change', e=>{ if(e.target.id==='hjq-data'){ const n = document.getElementById('hjq-nota'); if(n) HJQ.nota = n.value; HJQ.data = e.target.value || null; hjqDesenhar(); } });
 document.addEventListener('keydown', e=>{ const el = document.getElementById('hjq'); if(e.key==='Escape' && el && !el.hidden) hjqFechar(); });
 async function hjqSalvar(){
-  const p = OP.pessoas.find(x=> x.id===HJQ.pid), r = HJQ_RES.find(x=> x.k===HJQ.res), err = document.getElementById('hjq-err');
+  const p = OP.pessoas.find(x=> x.id===HJQ.pid), r = HJQ_RES.find(x=> x.k===HJQ.res), err = document.getElementById('hjq-err') || { textContent:'' };
   if(!p || !r) return;
   const nota = (document.getElementById('hjq-nota') || {}).value || '';
   const quando = HJQ.data || ymdMais(HJQ.dias || 1);
   if(r.k==='semint' && !HJQ.motivo){ err.textContent = 'Escolha o motivo.'; return; }
   const acao = r.acao || (HJQ.canal==='whatsapp' ? 'WhatsApp' : 'Ligar');
-  const btn = document.querySelector('[data-hjq="salvar"]'); btn.disabled = true; btn.textContent = 'Salvando…';
+  const btn = document.querySelector('[data-hjq="salvar"]') || { disabled:false, textContent:'' }; btn.disabled = true; btn.textContent = 'Salvando…';
   const { error } = await sb.from('crm_atividades').insert({ pessoa_id:p.id, tipo:HJQ.canal, data_hora:new Date().toISOString(), resumo:nota.trim() || null, resultado:r.res,
     responsavel:curUserName(), proxima_acao:acao, proxima_data:quando, proximo_responsavel:curUserName(),
     motivo_perda: r.k==='semint' ? HJQ.motivo : null, data_reativacao: r.k==='semint' ? quando : null, created_by:window._userEmail||null });
