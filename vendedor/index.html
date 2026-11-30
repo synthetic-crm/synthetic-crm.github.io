@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261130-114734">
+<meta name="app-versao" content="20261130-115113">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -572,7 +572,7 @@ function ligaCheckin(){
       if (lg) { const m = Number(lg[1]); $("lg-t").textContent = "Você está a " + (m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : m + " m") + " do endereço do cliente."; $("lg-box").hidden = false; b.disabled = false; b.textContent = "Fazer check-in"; return; }
       mostraErro("c-erro", amigavel(e)); b.disabled = false; b.textContent = "Fazer check-in"; }
   });
-  $("lg-mot").innerHTML = ["O endereço do cadastro está errado", "O cliente mudou de endereço", "Encontrei o cliente em outro local", "Estou no local, o GPS está impreciso"].map(t => `<button class="opt" data-m="${esc(t)}">${t}</button>`).join("");
+  $("lg-mot").innerHTML = [["endereco_errado", "O endereço do cadastro está errado"], ["mudou", "O cliente mudou de endereço"], ["outro_local", "Encontrei o cliente em outro local"], ["gps_impreciso", "Estou no local, o GPS está impreciso"]].map(([k, t]) => `<button class="opt" data-m="${k}">${t}</button>`).join("");
   $("lg-mot").querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { longe = b.dataset.m; $("lg-box").hidden = true; $("c-ok").click(); }));
   $("nv-btn").addEventListener("click", () => { $("nv-box").hidden = false; });
   $("nv-mot").innerHTML = MOT.map(t => `<button class="opt" data-m="${esc(t)}">${t}</button>`).join("");
