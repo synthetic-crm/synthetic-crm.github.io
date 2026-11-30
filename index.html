@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261130-113724">
+<meta name="crm-versao" content="20261130-113826">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6266,6 +6266,7 @@ function hj2Desenhar(){
       <div class="hj2-acoes">
         ${x.zap ? `<a class="hj2-btn hj2-wa hj2-ico" data-hjcanal="whatsapp" data-hjpid="${x.p.id}" href="https://wa.me/${x.zap}" target="_blank" rel="noopener" aria-label="WhatsApp de ${escapeHtml(x.p.nome)}" title="WhatsApp">${HJ2_IC.wa}</a>` : ''}
         ${x.tel ? `<a class="hj2-btn hj2-sec hj2-ico" data-hjcanal="ligacao" data-hjpid="${x.p.id}" href="tel:${x.tel}" aria-label="Ligar para ${escapeHtml(x.p.nome)}" title="Ligar">${HJ2_IC.tel}</a>` : ''}
+        <button type="button" class="hj2-btn hj2-sec hj2-rap" data-hjrap="pedido" data-hjpid="${x.p.id}" title="Fez pedido: registra e marca o próximo contato pelo ciclo de compra do cliente">Fez pedido</button>
         <button type="button" class="hj2-btn hj2-sec hj2-rap" data-hjrap="naoatende" data-hjpid="${x.p.id}" title="Não atendeu: registra e marca nova tentativa amanhã">Não atendeu</button>
         <button type="button" class="hj2-btn hj2-sec hj2-rap" data-hjrap="retorno" data-hjpid="${x.p.id}" title="Pediu retorno: registra e marca nova conversa em 1 semana">Pediu retorno</button>
         <button type="button" class="hj2-btn hj2-sec hj2-reg" data-hjreg="${x.p.id}" title="Registrar como foi o contato, com anotação e próximo passo">Registrar</button>
