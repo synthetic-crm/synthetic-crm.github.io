@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261130-115127">
+<meta name="crm-versao" content="20261201-083745">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -408,7 +408,7 @@
   .view:has(> .sg-aviso){ align-content:start;}   /* as telas são grid: sem isso o aviso estica até metade da altura */
   #rail .nav-btn{ position:relative;} .sg-badge{ position:absolute; top:4px; right:8px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--red); color:#fff; font:700 10px/16px 'Barlow',sans-serif; font-style:normal; box-shadow:0 0 0 2px var(--brand);}
   /* print do balão: escolher a área e marcar em cima (padrão do Aliança) */
-  #ac-sel{ position:fixed; inset:0; z-index:395; background:rgba(10,25,35,.35); cursor:crosshair;}
+  #ac-sel{ position:fixed; inset:0; z-index:395; background:rgba(10,25,35,.35); cursor:crosshair; touch-action:none;}
   .ac-sel-bar{ position:fixed; top:12px; left:50%; transform:translateX(-50%); background:#fff; border-radius:12px; padding:10px 14px; box-shadow:0 10px 30px rgba(0,0,0,.35); font-size:13px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; cursor:default; max-width:92vw;}
   .ac-sel-bar button{ border:1px solid var(--border); background:#fff; border-radius:999px; padding:5px 12px; font-size:12.5px; cursor:pointer;}
   .ac-sel-r{ position:fixed; border:3px solid var(--amber); background:rgba(255,255,255,.08); box-shadow:0 0 0 9999px rgba(10,25,35,.45); pointer-events:none;}
@@ -9799,6 +9799,7 @@ function acompArea(){
     const ov = document.createElement('div'); ov.id = 'ac-sel';
     ov.innerHTML = '<div class="ac-sel-bar"><b>O que vai no print?</b> Arraste sobre a tela para marcar a área, ou escolha: <button type="button" data-s="full">Tela inteira</button><button type="button" data-s="disp">Outra janela ou aba…</button><button type="button" data-s="x">Cancelar</button></div><div class="ac-sel-r" hidden></div>';
     document.body.appendChild(ov);
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){ const bd = ov.querySelector('[data-s="disp"]'); if(bd) bd.remove(); }
     const r = ov.querySelector('.ac-sel-r'); let x0 = 0, y0 = 0, arrastando = false;
     const esc = e=>{ if(e.key === 'Escape') fim(null); };
     const fim = v=>{ document.removeEventListener('keydown', esc); ov.remove(); res(v); };
