@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-093735">
+<meta name="app-versao" content="20261202-094153">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
 <link rel="apple-touch-icon" href="assets/icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Synthetic Comercial">
+<meta name="apple-mobile-web-app-title" content="Synthetic">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Roboto+Condensed:wght@600;700;800&display=swap">
@@ -620,6 +620,7 @@ function pintaVisita(){
   const comHist = v.dias_sem_comprar != null || v.fat_12m != null;
   c.innerHTML = acoesRapidas(wa, waze) + (v.status === "em_visita" ? ofertaHtml() + (ver ? "" : pedidoBtnHtml()) + acao : acao + ofertaHtml() + (ver ? "" : pedidoBtnHtml())) + dados + (comHist ? historicoHtml() : "") + oferta;
   if (!ver) ligaPedidoBtn(v.pessoa_id, v.nome, v.telefone, v.contato, "t-visita");
+  if (!ver && v.status === "planejada") { const e = document.createElement("div"); e.className = "card"; e.innerHTML = editaHtml(v.visita_id, v.dia); c.appendChild(e); ligaEdita(e, () => { tela("t-hoje"); carregaRota(); }); }
   if (comHist) ligaHistorico(v.pessoa_id);   // durante a visita, o que oferecer vem primeiro
   ligaOferta(v.pessoa_id, v.dias_sem_comprar != null || v.fat_12m != null ? "revisao" : "pesquisa", wa, v.nome);
   if (!ver && v.status === "planejada") ligaCheckin(); if (!ver && v.status === "em_visita") ligaCheckout();
@@ -834,6 +835,25 @@ function ligaRotaDia(pid){
   }));
 }
 
+/* ---------- EDITAR O ROTEIRO: a gestão deixa a prévia e o vendedor muda o dia ou tira uma visita que não começou ---------- */
+const MOT_TIRAR = ["Cliente pediu outro dia", "Fora da minha rota", "Já falei por telefone", "Cliente fechou / não atende"];
+function editaHtml(vid, dia){
+  const hoje = new Date().toLocaleDateString("sv-SE"), am = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE");
+  const dias = diasUteis(9).map(d => d.toLocaleDateString("sv-SE")).filter(x => x !== dia);
+  return `<div class="ed-box" data-vid="${esc(vid)}"><button class="lk" type="button" data-ed="abre">✏️ Mudar o dia ou tirar da rota</button><div data-ed="area" hidden>
+    <p style="margin:8px 0 0;font-weight:700">Passar para qual dia?</p><div class="dd">${dias.map(x => `<button type="button" data-mv="${x}">${x === hoje ? "Hoje" : x === am ? "Amanhã" : ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date(x + "T12:00:00").getDay()] + " " + dmx(x)}</button>`).join("")}</div>
+    <p style="margin:12px 0 0;font-weight:700">Ou tirar da rota:</p><div class="dd">${MOT_TIRAR.map(m => `<button type="button" data-tr="${esc(m)}">${m}</button>`).join("")}</div></div></div>`;
+}
+function ligaEdita(raiz, depois){
+  raiz.querySelectorAll(".ed-box").forEach(box => {
+    const vid = box.dataset.vid, area = box.querySelector('[data-ed="area"]');
+    box.querySelector('[data-ed="abre"]').addEventListener("click", () => { area.hidden = !area.hidden; });
+    const faz = async (nome, args, msg) => { box.querySelectorAll("button").forEach(b => b.disabled = true); const { error } = await sb.rpc(nome, args); if (error) { box.querySelectorAll("button").forEach(b => b.disabled = false); toast(amigavel(error)); return; } S.rota = []; S.sem = null; toast(msg); depois(); };
+    box.querySelectorAll("[data-mv]").forEach(b => b.addEventListener("click", () => faz("app_mover_visita", { p_visita:vid, p_dia:b.dataset.mv }, "Visita passada para " + dmx(b.dataset.mv) + ".")));
+    box.querySelectorAll("[data-tr]").forEach(b => b.addEventListener("click", () => { if (confirm("Tirar esta visita da rota?")) faz("app_tirar_visita", { p_visita:vid, p_motivo:b.dataset.tr }, "Visita tirada da rota."); }));
+  });
+}
+
 /* ---------- SEMANA ---------- */
 const ESTR = { reativar:["Reativar", ""], risco:["Em risco", "em"], orfao:["Sem vendedor", "rox"], prospect:["Prospect", "lead"] };
 const dmx = iso => iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "";
@@ -872,7 +892,10 @@ function desenhaSemana(){
   const NOME_DIA = { segunda:0, "terça":1, terca:1, quarta:2, quinta:3, sexta:4 };
   // o Especialista grava o dia como nome ("Segunda"..."Sexta") ou como data; "telefone" é a lista para ligar
   const chave = i => { const v = String(i.dia || ""); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; const n = NOME_DIA[v.toLowerCase()]; return n != null ? dias[n] : "telefone"; };
-  if (itens.length) vis.forEach(v => { if (!base.some(i => i.pessoa_id === v.pessoa_id && chave(i) === v.dia)) base.push({ pessoa_id:v.pessoa_id, nome:v.nome, cidade:v.cidade, estrategia:v.origem === "lead" ? "prospect" : "reativar", motivo:"Você colocou na rota", dia:v.dia, ordem:v.ordem, visitado:v.status === "concluida", comprou:false }); });
+  if (itens.length) {
+    for (let k = base.length - 1; k >= 0; k--) { const i = base[k], ch = chave(i); if (ch !== "telefone" && ch >= hojeIso && !vis.some(v => v.pessoa_id === i.pessoa_id && v.dia === ch)) base.splice(k, 1); }
+    vis.forEach(v => { if (!base.some(i => i.pessoa_id === v.pessoa_id && chave(i) === v.dia)) { const o = itens.find(i => i.pessoa_id === v.pessoa_id); base.push(Object.assign({ motivo:"Você colocou na rota", estrategia:v.origem === "lead" ? "prospect" : "reativar" }, o || {}, { pessoa_id:v.pessoa_id, nome:(o && o.nome) || v.nome, cidade:(o && o.cidade) || v.cidade, dia:v.dia, ordem:v.ordem, visitado:v.status === "concluida", comprou:o ? o.comprou : false })); } });
+  }
   const cont = k => base.filter(i => chave(i) === k).length;
   if (!S.semDia || (S.semDia !== "telefone" && !dias.includes(S.semDia))) S.semDia = dias.includes(hojeIso) && cont(hojeIso) ? hojeIso : (dias.find(k => cont(k)) || (cont("telefone") ? "telefone" : dias.includes(hojeIso) ? hojeIso : dias[0]));
   let h = `<div class="stats sobe"><div class="stat g"><b>${reais(pr.vendido)}</b><span>vendido na semana</span></div><div class="stat"><b>${pr.pedidos || 0}</b><span>pedidos</span></div><div class="stat"><b>${feitas}/${vis.length}</b><span>visitas feitas</span></div></div>`;
@@ -886,12 +909,14 @@ function desenhaSemana(){
       const w = tel(i.telefone), mapa = `https://waze.com/ul?q=${encodeURIComponent([i.cidade].filter(Boolean).join(", ") || i.nome)}&navigate=yes`, e = ESTR[i.estrategia];
       return `<details class="card" style="padding:14px 16px"><summary style="list-style:none;cursor:pointer"><div style="display:flex;align-items:center;gap:12px">${av(i.nome)}<div class="grow"><b>${esc(i.nome)}</b><div class="muted" style="font-size:.88rem">${esc(i.cidade || "")}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${e ? pill(e[0], e[1]) : ""}${i.comprou ? pill("comprou", "ok") : i.visitado ? pill("visitado", "ok") : ""}</div></div><span class="chev">${ic("chev", 20)}</span></div>${i.motivo ? `<div class="muted" style="margin-top:8px;font-size:.92rem">${esc(i.motivo)}</div>` : ""}</summary>
         ${i.oferta ? `<div class="of-sub">O que ele compra</div><p style="margin:2px 0;white-space:pre-wrap">${esc(i.oferta)}</p>` : ""}${i.sugestao ? `<div class="of-sub">O que oferecer</div><blockquote>${esc(i.sugestao)}</blockquote>` : ""}
+        ${(() => { const vz = vis.find(v => v.pessoa_id === i.pessoa_id && v.dia === S.semDia && v.status === "planejada"); return vz && !soVer() ? editaHtml(vz.visita_id, vz.dia) : ""; })()}
         <div class="acoes-r" style="margin-top:12px">${w ? `<a class="ra" href="tel:${w}"><i>${ic("phone", 22)}</i>Ligar</a><a class="ra wa" target="_blank" rel="noopener" href="${esc(waLink(w))}"><i>${ic("chat", 22)}</i>WhatsApp</a>` : ""}<a class="ra nv" target="_blank" rel="noopener" href="${esc(mapa)}"><i>${ic("nav", 22)}</i>Navegar</a></div></details>`; }).join("")
       : `<div class="card vazio" style="padding:18px"><p style="margin:0">Nada planejado para este dia.</p></div>`;
   }
   $("sm-corpo").innerHTML = h;
   $("sm-corpo").querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { S.semDia = b.dataset.d; desenhaSemana(); }));
   const bm = $("sm-mapa"); if (bm) bm.addEventListener("click", () => abreMapa(S.semDia));
+  ligaEdita($("sm-corpo"), () => abreSemana());
 }
 $("sm-atualiza").addEventListener("click", abreSemana);
 
