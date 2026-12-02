@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261202-085446">
+<meta name="crm-versao" content="20261202-091035">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -522,6 +522,7 @@
     <button class="nav-grp" data-grp="especialista" title="Central comercial: a semana de cada vendedor (estratégia, publicação no app, revisão e fechamento), o campo em tempo real, o Planejamento 2027 e a Análise de produtos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path><path d="M18 3l1.5 1.5L22 2"></path></svg><span>Central</span></button>
     <button class="nav-grp" data-grp="vendas" title="Vendas: o mês, a projeção e o ranking dos vendedores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg><span>Vendas</span></button>
     <button data-perfis="gerente,master" class="nav-btn nav-membro" data-view="plano27" data-grupo="especialista" title="Planejamento Estratégico 2027"><span>Planejamento</span></button>
+    <button data-perfis="admin" class="nav-btn nav-membro" data-view="adm123" data-grupo="especialista" title="Para o administrativo: clientes novos e pedidos do app para lançar no Fácil123"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1h11"/></svg><span>Lançar no 123</span></button>
     <button data-perfis="admin" class="nav-btn nav-membro" data-view="marcos" data-grupo="especialista" title="Linha do tempo do trabalho: os marcos desde o primeiro dia, para o relatório mensal em PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3v18"/><circle cx="5" cy="7" r="2"/><circle cx="5" cy="16" r="2"/><path d="M10 7h9M10 16h9"/></svg><span>Linha do tempo</span></button>
     <button data-perfis="admin" class="nav-btn nav-membro" data-view="caixalucro" data-grupo="especialista" title="Caixa e lucro: o resultado do mês, as perguntas do dia 5, a cobrança semanal e se a empresa é viável (só você vê)"><span>Caixa e lucro</span></button>
     <button data-perfis="master" class="nav-btn nav-membro" data-view="anprod" data-grupo="especialista" title="Análise de produtos: faturamento, quantidade e margem de cada produto, para decidir o catálogo"><span>Análise de produtos</span></button>
@@ -564,6 +565,7 @@
     <div id="view-especialista" class="view"><div class="tb" id="es"></div></div>
     <div id="view-caixalucro" class="view"><div class="tb" id="cl"></div></div>
       <div id="view-marcos" class="view"><div class="tb" id="mk"></div></div>
+      <div id="view-adm123" class="view"><div class="tb" id="a123"></div></div>
     <div id="view-rota" class="view"><div class="tb" id="ro"></div></div>
     <div id="view-leadscada" class="view"><div class="tb" id="lc"></div></div>
     <div id="view-appvendedor" class="view"><div class="tb" id="av"></div></div>
@@ -4020,6 +4022,7 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
     if(v === 'especialista') renderEspecialista();
     if(v === 'caixalucro') renderCaixaLucro();
     if(v === 'marcos') renderMarcos();
+    if(v === 'adm123') renderAdm123();
     if(v === 'rota') renderRota();
     if(v === 'leadscada') renderLeadsCada();
     if(v === 'appvendedor') renderAppVendedor();
@@ -4099,7 +4102,7 @@ const ehGestao = ()=> ['admin','master','gerente','analista'].includes(perfilEfe
 // Sistema zerado (27/10/2026): o menu mostra só o que já foi reconstruído. As telas antigas continuam no código;
 // para trazer uma de volta, inclua a view aqui. MENU_ZERADO = false devolve o menu inteiro.
 const MENU_ZERADO = true;
-const MENU_ATIVO = { sobre:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
+const MENU_ATIVO = { sobre:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
 // ---- Calendário de entregas (05/11/2026, regra do negócio: uma entrega por semana, na sexta) ----
 // Cada melhoria pronta tem uma chave em crm_liberacoes com a data de liberação. Até a data, só o Administrador vê (com borda roxa e 🔒);
 // no dia, aparece sozinha para o time e a faixa de versão nova avisa quem estiver com a aba aberta. Correção de erro nunca espera.
@@ -4112,7 +4115,7 @@ const libRot = k=> { const d = LIB.datas[k]; return d ? 'sai ' + d.slice(8, 10) 
 const svC = k=> libSoVoce(k) ? ' so-voce' : '';
 const svD = k=> libSoVoce(k) ? ` data-sv="${libRot(k)}" title="Só você vê: ${libRot(k)} para o time (tela Entregas)"` : '';
 const LIB_VIEW = { analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
-const SO_ADMIN_VIEW = { marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
+const SO_ADMIN_VIEW = { adm123:1, marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
 const libPend = data=> new Set((data || []).map(x=> typeof x === 'string' ? x : Object.values(x)[0]));
 async function libCarrega(){
   try{ const { data, error } = await sb.rpc('crm_liberacoes_pendentes'); if(error) throw error; LIB.pend = libPend(data); }
@@ -4156,7 +4159,7 @@ function menuLiberado(view, p){
 // o financeiro entra no Financeiro; o vendedor, na própria carteira. Telas irmãs viram abas de um botão só (as telas não mudam).
 const NAV_GRUPOS = {
   vendas:{ t:'Vendas', m:[['resumo', 'Vendas do mês'], ['analitico', 'Analítico']] },
-  especialista:{ t:'Central comercial', m:[['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
+  especialista:{ t:'Central comercial', m:[['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['adm123', 'Lançar no 123'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
   clientes:{ t:'Clientes', m:[['operacao', 'Carteira (linha do tempo)'], ['parados', 'Parados há mais de 90 dias'], ['rota', 'Rotas da semana'], ['leadscada', 'Leads do evento CADA']] },
   vendedores:{ t:'Vendedores', m:[['tabmedia', 'Tabela média'], ['prazo', 'Prazo médio'], ['comissoes', 'Comissões']] },
   produtos:{ t:'Produtos', m:[['tabelas', 'Tabelas de preço'], ['catalogo', 'Catálogo e promoções']] } };
@@ -9639,7 +9642,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState 
 // ---------- PEÇA 2 · REGISTRO DE USO (onde o usuário tem dúvida) ----------
 // Grava só: tela aberta, rótulo do que foi clicado, 1ª célula da linha clicada, filtro escolhido, mensagens do sistema e erros.
 // NUNCA o que é digitado nos campos. O app só insere em uso_eventos; ninguém lê pelo app.
-const TELAS_NOME = { analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
+const TELAS_NOME = { analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', adm123:'Lançar no 123', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
   indicadores:'Painel', comercial:'Painel · metas', vendedores:'Painel · vendedores', regioes:'Painel · regiões', margens:'Painel · margens',
   concorrentes:'Painel · concorrentes', estoque:'Painel · estoque', mapa:'Estratégia', equipe:'Acessos', ajustes:'Ajustes',
   conhecimento:'Base de conhecimento', sugestoes:'Sugestões', parados:'Clientes parados', ata:'Ata do projeto', reunioes:'Conversas registradas' };
@@ -11682,6 +11685,27 @@ function clMesesOpc(){
   return r;
 }
 function clMesPadrao(){ const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); }
+
+// ---------- LANÇAR NO FÁCIL123 (02/12/2026): o CRM só lê o Fácil123, então o que nasce no app (cliente novo, pedido) vai por planilha ao administrativo ----------
+async function renderAdm123(){
+  const host = document.getElementById('a123'); if(!host) return;
+  host.innerHTML = '<div class="op-more">Buscando o que falta lançar…</div>';
+  const { data, error } = await sb.rpc('app_adm_pendencias'); if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
+  const C = data.clientes || [], P = data.pedidos || [], aberto = C.filter(c=> !c.ja_no_erp);
+  const dt = v=> v ? fmtDate(String(v).slice(0, 10)) : '—';
+  host.innerHTML = `<div class="tb-rodape">O sistema só lê o Fácil123. Baixe a planilha, mande ao administrativo e marque o que já foi. Quando o cliente chegar pela sincronização com o mesmo CNPJ, ele aparece como "já no Fácil123".</div>
+    <h3 class="mk-mes">Clientes novos do app (${aberto.length} para cadastrar)</h3>
+    <div class="tb-bar"><button type="button" class="om-save" id="a1-csv" ${aberto.length ? '' : 'disabled'}>Baixar planilha para o administrativo</button></div>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Cliente</th><th>CNPJ / CPF</th><th>Cidade</th><th>Contato</th><th>Vendedor</th><th>Cadastrado no app</th><th>Situação</th></tr></thead><tbody>${C.map(c=> `<tr><td>${escapeHtml(c.nome)}<div class="tb-rodape" style="margin:0">${escapeHtml(c.endereco || '')}</div></td><td>${escapeHtml(c.cnpj || 'sem documento')}</td><td>${escapeHtml(c.cidade || '')}</td><td>${escapeHtml([c.contato, c.telefone].filter(Boolean).join(' · '))}</td><td>${escapeHtml(c.vendedor || '')}</td><td>${dt(c.criado)}</td><td>${c.ja_no_erp ? '<span class="rt rt-A">já no Fácil123</span>' : c.enviado_em ? 'enviado em ' + dt(c.enviado_em) : `<button type="button" class="om-cancel" data-a1c="${c.id}">Marcar como enviado</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Nenhum cliente novo cadastrado pelo app.</td></tr>'}</tbody></table></div>
+    <h3 class="mk-mes">Pedidos do app fechados (${P.length} para lançar)</h3>
+    <div class="tb-bar"><button type="button" class="om-save" id="a1-pcsv" ${P.length ? '' : 'disabled'}>Baixar pedidos para o administrativo</button></div>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Cliente</th><th>Vendedor</th><th class="n">Total</th><th>Itens</th><th>Aceite</th><th></th></tr></thead><tbody>${P.map(d=> `<tr><td>${escapeHtml(d.cliente)}<div class="tb-rodape" style="margin:0">${escapeHtml(d.cnpj || '')}</div></td><td>${escapeHtml(d.vendedor || '')}</td><td class="n">${fmtMoney(d.total)}</td><td>${(d.itens || []).map(i=> escapeHtml(i.qtd + ' × ' + i.produto)).join('<br>')}</td><td>${d.status === 'assinado' ? 'assinado por ' + escapeHtml(d.assinou || '') : 'OK do vendedor: ' + escapeHtml(d.justificativa || '')}<div class="tb-rodape" style="margin:0">${dt(d.fechado)}</div></td><td><button type="button" class="om-cancel" data-a1p="${d.id}">Já lancei</button></td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum pedido fechado esperando lançamento.</td></tr>'}</tbody></table></div>`;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const b1 = host.querySelector('#a1-csv'); b1.addEventListener('click', ()=> csvDownload([['Razão social / nome', 'CNPJ ou CPF', 'Endereço', 'Cidade', 'UF', 'Contato', 'Telefone', 'Vendedor', 'Cadastrado no app em']].concat(aberto.map(c=> [c.nome, c.cnpj || '', c.endereco || '', c.cidade || '', c.uf || '', c.contato || '', c.telefone || '', c.vendedor || '', dt(c.criado)])), 'clientes-para-cadastrar-123-' + hoje + '.csv'));
+  const b2 = host.querySelector('#a1-pcsv'); b2.addEventListener('click', ()=>{ const L = [['Pedido', 'Cliente', 'CNPJ ou CPF', 'Vendedor', 'Código', 'Produto', 'Quantidade', 'Preço unitário', 'Total do item', 'Aceite', 'Fechado em']]; P.forEach(d=> (d.itens || []).forEach(i=> L.push([String(d.id).slice(0, 8), d.cliente, d.cnpj || '', d.vendedor || '', i.code, i.produto, i.qtd, String(i.preco).replace('.', ','), String(i.total).replace('.', ','), d.status === 'assinado' ? 'assinado por ' + (d.assinou || '') : 'OK do vendedor: ' + (d.justificativa || ''), dt(d.fechado)]))); csvDownload(L, 'pedidos-para-lancar-123-' + hoje + '.csv'); });
+  host.querySelectorAll('[data-a1c]').forEach(b=> b.addEventListener('click', async ()=>{ const { error: e } = await sb.rpc('app_adm_marcar_cliente', { p_pessoa:b.dataset.a1c }); if(e){ showToast(errAmigavel(e)); return; } renderAdm123(); }));
+  host.querySelectorAll('[data-a1p]').forEach(b=> b.addEventListener('click', async ()=>{ if(!confirm('Marcar este pedido como lançado no Fácil123?')) return; const { error: e } = await sb.rpc('app_adm_marcar_pedido', { p_id:b.dataset.a1p }); if(e){ showToast(errAmigavel(e)); return; } renderAdm123(); }));
+}
 
 // ---------- LINHA DO TEMPO DO TRABALHO (02/12/2026): marcos desde o primeiro dia, só do Administrador, com PDF do mês ----------
 const MK = { lista:null, mes:'' };
