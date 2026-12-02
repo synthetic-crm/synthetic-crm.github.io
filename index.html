@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261201-083745">
+<meta name="crm-versao" content="20261202-085446">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -443,6 +443,11 @@
   .tour-acoes button{ border:1px solid var(--border); background:#fff; border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer;}
   .tour-acoes .tour-pri{ background:var(--brand); color:#fff; border-color:var(--brand); font-weight:600;}
   @media print{ #tour, .mg-lt-tour, .mg-lt-acoes{ display:none !important;} }
+  .mk-mes{ font-family:'Roboto Condensed',sans-serif; color:var(--brand); font-size:1.25rem; margin:18px 0 8px; }
+  .mk-item{ display:grid; grid-template-columns:70px 1fr auto; gap:12px; padding:10px 0 10px 14px; border-left:3px solid var(--teal); margin-left:6px; }
+  .mk-item .dt{ font-weight:700; color:var(--ink-soft); } .mk-item .ar{ display:inline-block; background:#e8f2f7; color:var(--brand); border-radius:999px; padding:2px 10px; font-size:.78rem; font-weight:700; margin-right:8px; }
+  .mk-item.fora{ opacity:.55; border-left-style:dashed; } .mk-item p{ margin:4px 0 0; color:var(--ink-soft); }
+  @media(max-width:640px){ .mk-item{ grid-template-columns:56px 1fr; } .mk-item .ac{ grid-column:2; } }
 </style>
 </head>
 <body>
@@ -517,6 +522,7 @@
     <button class="nav-grp" data-grp="especialista" title="Central comercial: a semana de cada vendedor (estratégia, publicação no app, revisão e fechamento), o campo em tempo real, o Planejamento 2027 e a Análise de produtos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path><path d="M18 3l1.5 1.5L22 2"></path></svg><span>Central</span></button>
     <button class="nav-grp" data-grp="vendas" title="Vendas: o mês, a projeção e o ranking dos vendedores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg><span>Vendas</span></button>
     <button data-perfis="gerente,master" class="nav-btn nav-membro" data-view="plano27" data-grupo="especialista" title="Planejamento Estratégico 2027"><span>Planejamento</span></button>
+    <button data-perfis="admin" class="nav-btn nav-membro" data-view="marcos" data-grupo="especialista" title="Linha do tempo do trabalho: os marcos desde o primeiro dia, para o relatório mensal em PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3v18"/><circle cx="5" cy="7" r="2"/><circle cx="5" cy="16" r="2"/><path d="M10 7h9M10 16h9"/></svg><span>Linha do tempo</span></button>
     <button data-perfis="admin" class="nav-btn nav-membro" data-view="caixalucro" data-grupo="especialista" title="Caixa e lucro: o resultado do mês, as perguntas do dia 5, a cobrança semanal e se a empresa é viável (só você vê)"><span>Caixa e lucro</span></button>
     <button data-perfis="master" class="nav-btn nav-membro" data-view="anprod" data-grupo="especialista" title="Análise de produtos: faturamento, quantidade e margem de cada produto, para decidir o catálogo"><span>Análise de produtos</span></button>
     <button class="nav-grp" data-grp="clientes" title="Clientes: a carteira na linha do tempo e os parados há mais de 90 dias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span>Clientes</span></button>
@@ -557,6 +563,7 @@
     <div id="view-financeiro" class="view"><div class="tb" id="fi"></div></div>
     <div id="view-especialista" class="view"><div class="tb" id="es"></div></div>
     <div id="view-caixalucro" class="view"><div class="tb" id="cl"></div></div>
+      <div id="view-marcos" class="view"><div class="tb" id="mk"></div></div>
     <div id="view-rota" class="view"><div class="tb" id="ro"></div></div>
     <div id="view-leadscada" class="view"><div class="tb" id="lc"></div></div>
     <div id="view-appvendedor" class="view"><div class="tb" id="av"></div></div>
@@ -4012,6 +4019,7 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
     if(v === 'financeiro') renderFinanceiro();
     if(v === 'especialista') renderEspecialista();
     if(v === 'caixalucro') renderCaixaLucro();
+    if(v === 'marcos') renderMarcos();
     if(v === 'rota') renderRota();
     if(v === 'leadscada') renderLeadsCada();
     if(v === 'appvendedor') renderAppVendedor();
@@ -4091,7 +4099,7 @@ const ehGestao = ()=> ['admin','master','gerente','analista'].includes(perfilEfe
 // Sistema zerado (27/10/2026): o menu mostra só o que já foi reconstruído. As telas antigas continuam no código;
 // para trazer uma de volta, inclua a view aqui. MENU_ZERADO = false devolve o menu inteiro.
 const MENU_ZERADO = true;
-const MENU_ATIVO = { sobre:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
+const MENU_ATIVO = { sobre:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
 // ---- Calendário de entregas (05/11/2026, regra do negócio: uma entrega por semana, na sexta) ----
 // Cada melhoria pronta tem uma chave em crm_liberacoes com a data de liberação. Até a data, só o Administrador vê (com borda roxa e 🔒);
 // no dia, aparece sozinha para o time e a faixa de versão nova avisa quem estiver com a aba aberta. Correção de erro nunca espera.
@@ -4104,7 +4112,7 @@ const libRot = k=> { const d = LIB.datas[k]; return d ? 'sai ' + d.slice(8, 10) 
 const svC = k=> libSoVoce(k) ? ' so-voce' : '';
 const svD = k=> libSoVoce(k) ? ` data-sv="${libRot(k)}" title="Só você vê: ${libRot(k)} para o time (tela Entregas)"` : '';
 const LIB_VIEW = { analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
-const SO_ADMIN_VIEW = { caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
+const SO_ADMIN_VIEW = { marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
 const libPend = data=> new Set((data || []).map(x=> typeof x === 'string' ? x : Object.values(x)[0]));
 async function libCarrega(){
   try{ const { data, error } = await sb.rpc('crm_liberacoes_pendentes'); if(error) throw error; LIB.pend = libPend(data); }
@@ -4148,7 +4156,7 @@ function menuLiberado(view, p){
 // o financeiro entra no Financeiro; o vendedor, na própria carteira. Telas irmãs viram abas de um botão só (as telas não mudam).
 const NAV_GRUPOS = {
   vendas:{ t:'Vendas', m:[['resumo', 'Vendas do mês'], ['analitico', 'Analítico']] },
-  especialista:{ t:'Central comercial', m:[['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
+  especialista:{ t:'Central comercial', m:[['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
   clientes:{ t:'Clientes', m:[['operacao', 'Carteira (linha do tempo)'], ['parados', 'Parados há mais de 90 dias'], ['rota', 'Rotas da semana'], ['leadscada', 'Leads do evento CADA']] },
   vendedores:{ t:'Vendedores', m:[['tabmedia', 'Tabela média'], ['prazo', 'Prazo médio'], ['comissoes', 'Comissões']] },
   produtos:{ t:'Produtos', m:[['tabelas', 'Tabelas de preço'], ['catalogo', 'Catálogo e promoções']] } };
@@ -9631,7 +9639,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState 
 // ---------- PEÇA 2 · REGISTRO DE USO (onde o usuário tem dúvida) ----------
 // Grava só: tela aberta, rótulo do que foi clicado, 1ª célula da linha clicada, filtro escolhido, mensagens do sistema e erros.
 // NUNCA o que é digitado nos campos. O app só insere em uso_eventos; ninguém lê pelo app.
-const TELAS_NOME = { analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
+const TELAS_NOME = { analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
   indicadores:'Painel', comercial:'Painel · metas', vendedores:'Painel · vendedores', regioes:'Painel · regiões', margens:'Painel · margens',
   concorrentes:'Painel · concorrentes', estoque:'Painel · estoque', mapa:'Estratégia', equipe:'Acessos', ajustes:'Ajustes',
   conhecimento:'Base de conhecimento', sugestoes:'Sugestões', parados:'Clientes parados', ata:'Ata do projeto', reunioes:'Conversas registradas' };
@@ -11674,6 +11682,63 @@ function clMesesOpc(){
   return r;
 }
 function clMesPadrao(){ const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); }
+
+// ---------- LINHA DO TEMPO DO TRABALHO (02/12/2026): marcos desde o primeiro dia, só do Administrador, com PDF do mês ----------
+const MK = { lista:null, mes:'' };
+const mkMesNome = k=>{ const n = new Date(k + '-15T12:00:00').toLocaleDateString('pt-BR', { month:'long', year:'numeric' }); return n.charAt(0).toUpperCase() + n.slice(1); };
+async function renderMarcos(){
+  const host = document.getElementById('mk'); if(!host) return;
+  if(!MK.lista){ host.innerHTML = '<div class="op-more">Carregando a linha do tempo…</div>'; const { data, error } = await sb.from('crm_marcos').select('*').order('dia').order('id'); if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; } MK.lista = data || []; }
+  const meses = [...new Set(MK.lista.map(m=> m.dia.slice(0, 7)))].sort().reverse();
+  const L = MK.lista.filter(m=> !MK.mes || m.dia.startsWith(MK.mes));
+  const areas = {}; L.filter(m=> m.no_relatorio).forEach(m=> areas[m.area] = (areas[m.area] || 0) + 1);
+  const porMes = {}; L.forEach(m=> (porMes[m.dia.slice(0, 7)] = porMes[m.dia.slice(0, 7)] || []).push(m));
+  host.innerHTML = `<div class="tb-bar"><select id="mk-mes" class="ca-inp" aria-label="Mês"><option value="">Tudo, desde o primeiro dia</option>${meses.map(k=> `<option value="${k}" ${MK.mes === k ? 'selected' : ''}>${mkMesNome(k)}</option>`).join('')}</select>
+      <button type="button" class="om-save" id="mk-pdf">Gerar PDF para entregar</button><button type="button" class="om-cancel" id="mk-novo">+ Novo marco</button></div>
+    <div class="tb-rodape">${L.filter(m=> m.no_relatorio).length} marcos no relatório${Object.keys(areas).length ? ' · ' + Object.entries(areas).map(([k, n])=> escapeHtml(k) + ' ' + n).join(' · ') : ''}. Os marcos apagados em cinza ficam fora do PDF.</div>
+    ${Object.keys(porMes).sort().reverse().map(k=> `<h3 class="mk-mes">${mkMesNome(k)}</h3>${porMes[k].slice().reverse().map(m=> `<div class="mk-item ${m.no_relatorio ? '' : 'fora'}"><span class="dt">${esDM(m.dia)}</span><div><span class="ar">${escapeHtml(m.area)}</span><b>${escapeHtml(m.titulo)}</b>${m.descricao ? `<p>${escapeHtml(m.descricao)}</p>` : ''}</div><div class="ac"><button type="button" class="om-cancel" data-mked="${m.id}">Editar</button></div></div>`).join('')}`).join('') || '<div class="op-more">Nenhum marco neste mês.</div>'}`;
+  host.querySelector('#mk-mes').addEventListener('change', e=>{ MK.mes = e.target.value; renderMarcos(); });
+  host.querySelector('#mk-novo').addEventListener('click', ()=> mkEditar(null));
+  host.querySelector('#mk-pdf').addEventListener('click', mkPdf);
+  host.querySelectorAll('[data-mked]').forEach(b=> b.addEventListener('click', ()=> mkEditar(MK.lista.find(m=> String(m.id) === b.dataset.mked))));
+}
+function mkEditar(m){
+  const x = m || { dia:new Date().toLocaleDateString('sv-SE'), area:'', titulo:'', descricao:'', no_relatorio:true };
+  const areas = [...new Set(['App do vendedor', 'Comercial', 'Financeiro', 'Prioridades do CEO', 'Gestão e rotina', 'Acessos e segurança', 'Eventos'].concat(MK.lista.map(v=> v.area)))];
+  const box = dlgOpen(`<div class="om-title"><div><h3>${m ? 'Editar marco' : 'Novo marco'}</h3></div><button data-close>✕</button></div>
+    <div class="dlg-body"><div class="field"><label>Data</label><input id="mk-dia" type="date" class="ca-inp" value="${escapeHtml(x.dia)}"></div>
+    <div class="field"><label>Área</label><input id="mk-area" class="ca-inp" list="mk-areas" value="${escapeHtml(x.area)}"><datalist id="mk-areas">${areas.map(a=> `<option value="${escapeHtml(a)}">`).join('')}</datalist></div>
+    <div class="field"><label>O que foi feito</label><input id="mk-tit" class="ca-inp" maxlength="160" value="${escapeHtml(x.titulo)}"></div>
+    <div class="field"><label>Detalhe</label><textarea id="mk-des" class="ca-inp" rows="3" maxlength="800">${escapeHtml(x.descricao || '')}</textarea></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mk-rel" ${x.no_relatorio ? 'checked' : ''}> Entra no PDF entregue à Synthetic</label><div class="om-err" id="mk-err"></div></div>
+    <div class="om-foot">${m ? '<button class="om-cancel" id="mk-del">Excluir</button>' : ''}<button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="mk-ok">Salvar</button></div>`);
+  box.querySelector('#mk-ok').addEventListener('click', async ()=>{
+    const d = { dia:box.querySelector('#mk-dia').value, area:box.querySelector('#mk-area').value.trim(), titulo:box.querySelector('#mk-tit').value.trim(), descricao:box.querySelector('#mk-des').value.trim() || null, no_relatorio:box.querySelector('#mk-rel').checked };
+    if(!d.dia || !d.area || d.titulo.length < 3){ box.querySelector('#mk-err').textContent = 'Preencha a data, a área e o que foi feito.'; return; }
+    const q = m ? sb.from('crm_marcos').update(d).eq('id', m.id) : sb.from('crm_marcos').insert(d);
+    const { error } = await q; if(error){ box.querySelector('#mk-err').textContent = errAmigavel(error); return; }
+    dlgClose(); MK.lista = null; renderMarcos(); showToast('Marco salvo.'); });
+  const del = box.querySelector('#mk-del'); if(del) del.addEventListener('click', async ()=>{ if(!confirm('Excluir este marco?')) return; const { error } = await sb.from('crm_marcos').delete().eq('id', m.id); if(error){ showToast(errAmigavel(error)); return; } dlgClose(); MK.lista = null; renderMarcos(); });
+}
+function mkPdf(){
+  const w = window.open('', '_blank'); if(!w){ showToast('Libere as janelas pop-up para gerar o PDF.'); return; }
+  const L = MK.lista.filter(m=> m.no_relatorio && (!MK.mes || m.dia.startsWith(MK.mes)));
+  const porMes = {}; L.forEach(m=> (porMes[m.dia.slice(0, 7)] = porMes[m.dia.slice(0, 7)] || []).push(m));
+  const areas = {}; L.forEach(m=> areas[m.area] = (areas[m.area] || 0) + 1);
+  const logo = new URL('assets/logo-synthetic.png', location.href).href, titulo = MK.mes ? 'Relatório do mês · ' + mkMesNome(MK.mes) : 'Linha do tempo do trabalho · desde setembro de 2026';
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Torre de Controle - Synthetic · ${escapeHtml(titulo)}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+    <style>body{font-family:Barlow,Arial,sans-serif;color:#0e1b24;margin:0;font-size:10.5pt}header{background:#005071;color:#fff;padding:20px 32px;display:flex;justify-content:space-between;align-items:center}header img{height:42px}
+    main{padding:22px 32px}h1{font-family:'Roboto Condensed',sans-serif;font-size:19pt;margin:0 0 2px}h2{font-family:'Roboto Condensed',sans-serif;font-size:13.5pt;color:#005071;margin:20px 0 8px;border-bottom:2px solid #dde3e8;padding-bottom:4px}
+    .sub{color:#5f6d78;margin:0 0 12px}.item{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:7px 0 7px 12px;border-left:3px solid #87DC18;break-inside:avoid;margin-bottom:6px}.item .d{font-weight:600;color:#5f6d78}.ar{font-size:8.5pt;text-transform:uppercase;letter-spacing:.05em;color:#005071;font-weight:600;display:block}.item p{margin:2px 0 0;color:#3d4c57}
+    footer{margin-top:24px;padding-top:10px;border-top:1px solid #dde3e8;font-size:8.5pt;color:#5f6d78}@page{margin:12mm}</style></head><body>
+    <header><img src="${logo}" alt="Synthetic Lubrificantes Especiais"><span>${new Date().toLocaleDateString('pt-BR')}</span></header>
+    <main><h1>Torre de Controle - Synthetic</h1><p class="sub">${escapeHtml(titulo)} · Capacity Case · ${L.length} entregas${Object.keys(areas).length ? ' (' + Object.entries(areas).map(([k, n])=> escapeHtml(k) + ' ' + n).join(', ') + ')' : ''}</p>
+    ${Object.keys(porMes).sort().map(k=> `<h2>${mkMesNome(k)}</h2>${porMes[k].map(m=> `<div class="item"><span class="d">${esDM(m.dia)}</span><div><span class="ar">${escapeHtml(m.area)}</span><b>${escapeHtml(m.titulo)}</b>${m.descricao ? `<p>${escapeHtml(m.descricao)}</p>` : ''}</div></div>`).join('')}`).join('') || '<p>Sem entregas no período.</p>'}
+    <footer>Relatório preparado por Luiz Amo, Capacity Case, para a Synthetic Lubrificantes. Entrega até o dia 10 de cada mês ou quando solicitado.</footer></main>
+    <script>window.onload=()=>setTimeout(()=>window.print(),600)<\/script></body></html>`);
+  w.document.close(); uso('clique', 'linha do tempo: gerar PDF', { mes:MK.mes || 'tudo' });
+}
 
 async function renderCaixaLucro(){
   const host = document.getElementById('cl'); if(!host) return;
