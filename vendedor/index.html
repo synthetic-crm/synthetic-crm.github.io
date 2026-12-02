@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-091853">
+<meta name="app-versao" content="20261202-092313">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -199,6 +199,16 @@
   #pd-assina{ width:100%; height:180px; border:2px dashed #9fb4c3; border-radius:14px; background:#fff; touch-action:none; }
   .pr-l{ display:block; font-weight:700; font-size:.95rem; color:#35485a; margin:8px 0 4px; }
   .pr-i{ width:100%; min-height:48px; border:1.5px solid #d6e0e8; border-radius:12px; padding:0 12px; font:inherit; font-size:1rem; background:#fff; margin-bottom:4px; }
+  /* sugestão com print */
+  #bl-btn{ width:auto; height:54px; border-radius:999px; padding:0 18px; font-size:1.05rem; font-weight:800; font-family:inherit; }
+  #bl-folha .pbt{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } #bl-folha .pbt button{ flex:1 1 140px; }
+  #bl-prev{ max-width:100%; max-height:220px; border:2px solid var(--line); border-radius:12px; margin-top:10px; display:block; }
+  #ed-fundo{ position:fixed; inset:0; z-index:60; background:#0f1f2a; display:none; flex-direction:column; align-items:center; }
+  #ed-fundo.on{ display:flex; } #ed-top{ width:min(100%,480px); color:#fff; padding:10px 14px; font-weight:700; }
+  #ed-area{ flex:1; min-height:0; width:min(100%,480px); display:flex; align-items:center; justify-content:center; padding:0 10px; }
+  #ed-cv{ max-width:100%; max-height:100%; background:#fff; border-radius:8px; touch-action:none; }
+  #ed-rod{ width:min(100%,480px); display:flex; gap:8px; padding:10px 14px 18px; } #ed-rod button{ flex:1; }
+  .pedir{ display:flex; gap:10px; align-items:center; width:100%; text-align:left; border:1.5px dashed var(--brand2); background:#eef6fb; border-radius:16px; padding:12px 14px; margin:10px 0; font:inherit; color:var(--brand); cursor:pointer; }
 </style>
 </head>
 <body>
@@ -313,7 +323,8 @@
 <!-- mapa da rota -->
 <div id="mp-fundo"><div id="mp-in"><div id="mp-top"><h2 id="mp-t">Mapa da rota</h2><button class="lk" id="mp-x" type="button" style="font-size:1.6rem;min-height:44px;min-width:44px">×</button></div><div id="mp-map"></div><div id="mp-lista"></div></div></div>
 <!-- balão de ajuda, sugestões e apresentação do app -->
-<div id="bl-wrap"><button id="bl-btn" type="button" aria-label="Ajuda e sugestões">💬</button></div>
+<div id="bl-wrap"><button id="bl-btn" type="button" aria-label="Ajuda e sugestões">💬 Sugestão</button></div>
+<div id="ed-fundo"><div id="ed-top">Risque com o dedo onde está o problema</div><div id="ed-area"><canvas id="ed-cv"></canvas></div><div id="ed-rod"><button class="btn fino" id="ed-cancela" type="button">Cancelar</button><button class="btn fino" id="ed-limpa" type="button">Limpar</button><button class="btn ok" id="ed-usa" type="button">Usar print</button></div></div>
 <div id="bl-fundo"><div id="bl-folha" role="dialog" aria-modal="true" aria-labelledby="bl-t"></div></div>
 <nav id="tabbar" aria-label="Abas do app"></nav>
 <div id="faixa-versao"><span>Saiu uma versão nova do app.</span><button id="faixa-ok">Atualizar</button></div>
@@ -503,6 +514,7 @@ function regiaoDia(L, feitas){
 function botaoProsp(){
   let b = $("h-prosp");
   if (soVer()) { if (b) b.remove(); return; }
+  if (!$("h-pedir")) { const q = document.createElement("button"); q.id = "h-pedir"; q.type = "button"; q.className = "pedir"; q.innerHTML = '<span style="font-size:1.5rem">💬</span><span><b>Algo travou ou tem uma ideia?</b><br><span style="font-size:.9rem">Toque aqui (ou no botão Sugestão) e mande com print. A gente lê e ajusta rápido.</span></span>'; q.addEventListener("click", () => blAbre("enviar")); $("h-lista").parentNode.insertBefore(q, $("h-lista")); }
   if (!b) { b = document.createElement("button"); b.id = "h-prosp"; b.className = "btn suave"; b.type = "button"; b.style.margin = "10px 0"; b.textContent = "➕ Nova prospecção (cliente novo)"; b.addEventListener("click", abreProspeccao); $("h-lista").parentNode.insertBefore(b, $("h-lista")); }
 }
 function desenhaLista(){
@@ -1080,7 +1092,7 @@ $("pr-ok").addEventListener("click", async () => {
 });
 
 /* ---------- BALÃO DE AJUDA, SUGESTÕES E APRESENTAÇÃO (padrão da casa) ---------- */
-const BL = { tipo:"duvida", aba:"enviar" };
+const BL = { tipo:"duvida", aba:"enviar", print:null };
 const TIPOS_BL = [["ideia", "💡 Ideia"], ["duvida", "❓ Dúvida"], ["problema", "⚠️ Problema"], ["urgente", "🚨 Urgente: impede o uso"]];
 function blAbre(aba){ BL.aba = aba || "enviar"; $("bl-fundo").classList.add("on"); blDesenha(); }
 function blFecha(){ $("bl-fundo").classList.remove("on"); }
@@ -1104,7 +1116,10 @@ function blDesenha(){
   } else {
     f.innerHTML = topo + `<p class="muted" style="margin:0">Conte o que achou, uma ideia ou um problema. Quem acompanha o app lê tudo e responde por aqui.</p>
       <div class="tipos">${TIPOS_BL.map(([k, t]) => `<button type="button" class="${BL.tipo === k ? "on" : ""} ${k === "urgente" ? "urg" : ""}" data-t="${k}">${t}</button>`).join("")}</div>
-      <textarea id="bl-txt" maxlength="2000" placeholder="Escreva ou use o microfone do teclado…"></textarea>
+      <textarea id="bl-txt" maxlength="2000" placeholder="O que travou, o que confundiu ou a sua ideia. Pode usar o microfone do teclado."></textarea>
+      <div class="pbt"><button class="btn suave" id="bl-print" type="button">📸 Tirar print desta tela</button><button class="btn suave" id="bl-anexo" type="button">📎 Anexar print do celular</button></div>
+      <input type="file" id="bl-file" accept="image/*" hidden>
+      <img id="bl-prev" alt="Print anexado" hidden><div style="display:flex;gap:8px"><button class="lk" id="bl-riscar" type="button" hidden>✏️ Riscar</button><button class="lk" id="bl-tirar" type="button" hidden>Remover print</button></div>
       <div class="erro" id="bl-erro"></div>
       <button class="btn ok" id="bl-env" type="button" style="margin-top:10px">Enviar</button>
       <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="lk" id="bl-ver" type="button">Ver minhas sugestões</button><button class="lk" id="bl-apr" type="button">O que é este app</button></div>
@@ -1112,19 +1127,63 @@ function blDesenha(){
     f.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { BL.tipo = b.dataset.t; const t = $("bl-txt").value; blDesenha(); $("bl-txt").value = t; }));
     $("bl-ver").addEventListener("click", () => blAbre("lista")); $("bl-apr").addEventListener("click", () => blAbre("apres"));
     $("bl-env").addEventListener("click", blEnvia);
+    $("bl-print").addEventListener("click", blTiraPrint);
+    $("bl-anexo").addEventListener("click", () => $("bl-file").click());
+    $("bl-file").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (!f) return; mostraErro("bl-erro", ""); try { BL.print = await blReduz(f); blMostraPrint(); } catch (er) { mostraErro("bl-erro", "Não consegui abrir essa imagem."); } });
+    $("bl-riscar").addEventListener("click", () => blEditor(BL.print));
+    $("bl-tirar").addEventListener("click", () => { BL.print = null; blMostraPrint(); });
+    blMostraPrint();
   }
   $("bl-x").addEventListener("click", blFecha);
 }
+// ---- print da tela do app, risco com o dedo e anexo do celular
+function blMostraPrint(){ const i = $("bl-prev"); if (!i) return; const tem = !!BL.print; i.hidden = !tem; if (tem) i.src = BL.print; $("bl-riscar").hidden = !tem; $("bl-tirar").hidden = !tem; $("bl-print").textContent = tem ? "📸 Tirar de novo" : "📸 Tirar print desta tela"; }
+let H2I = null;
+function carregaH2I(){ if (H2I) return H2I; H2I = new Promise((ok, err) => { const j = document.createElement("script"); j.src = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"; j.onload = ok; j.onerror = () => { H2I = null; err(new Error("sem biblioteca")); }; document.head.appendChild(j); }); return H2I; }
+async function blTiraPrint(){
+  const b = $("bl-print"), txt = $("bl-txt").value; b.disabled = true; b.textContent = "Capturando…"; mostraErro("bl-erro", "");
+  $("bl-fundo").classList.remove("on"); const w = $("bl-wrap"); w.style.visibility = "hidden";
+  let url = null;
+  try {
+    await carregaH2I(); await new Promise(r => setTimeout(r, 120));
+    const alvo = document.querySelector(".tela.on") || document.body, y = window.scrollY;
+    url = await Promise.race([window.htmlToImage.toJpeg(alvo, { quality:.8, pixelRatio:1, skipFonts:true, backgroundColor:"#f3f6f9", width:alvo.offsetWidth, height:Math.min(window.innerHeight, alvo.scrollHeight - y),
+      style:{ transform:"translateY(-" + y + "px)" }, imagePlaceholder:"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", filter:n => n.tagName !== "SCRIPT" }), new Promise(r => setTimeout(() => r(null), 9000))]);
+  } catch (e) {}
+  w.style.visibility = ""; blAbre("enviar"); $("bl-txt").value = txt;
+  if (!url) { mostraErro("bl-erro", "Não consegui capturar a tela. Faça o print no celular e toque em \"Anexar print do celular\"."); return; }
+  BL.print = url; blMostraPrint(); blEditor(url);
+}
+async function blReduz(f){ const bm = await createImageBitmap(f), k = Math.min(1, 1200 / Math.max(bm.width, bm.height)), c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .82); }
+function blEditor(url){
+  if (!url) return; const cv = $("ed-cv"), cx = cv.getContext("2d"), img = new Image();
+  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; cx.drawImage(img, 0, 0); cx.strokeStyle = "#e11d2e"; cx.lineWidth = Math.max(4, cv.width / 90); cx.lineCap = "round"; cx.lineJoin = "round"; };
+  img.src = url; $("ed-fundo").classList.add("on"); let des = false;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { des = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); cx.beginPath(); cx.moveTo(x, y); e.preventDefault(); };
+  cv.onpointermove = e => { if (!des) return; const [x, y] = pt(e); cx.lineTo(x, y); cx.stroke(); e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => { des = false; };
+  $("ed-limpa").onclick = () => { cx.drawImage(img, 0, 0); };
+  $("ed-cancela").onclick = () => $("ed-fundo").classList.remove("on");
+  $("ed-usa").onclick = () => { BL.print = cv.toDataURL("image/jpeg", .82); $("ed-fundo").classList.remove("on"); blMostraPrint(); };
+}
+async function blSobePrint(){
+  const blob = await (await fetch(BL.print)).blob(), nome = "print-app-" + Date.now() + ".jpg", path = "sugestoes/" + nome;
+  const { error } = await sb.storage.from("crm-docs").upload(path, blob, { contentType:"image/jpeg", upsert:false });
+  if (error) throw error; return [{ path, nome, mime:"image/jpeg", tamanho:blob.size, print:true }];
+}
 async function blEnvia(){
   const txt = $("bl-txt").value.trim(); mostraErro("bl-erro", "");
-  if (txt.length < 5) { mostraErro("bl-erro", "Escreva um pouco mais para a gente entender."); return; }
+  if (txt.length < 5 && !BL.print) { mostraErro("bl-erro", "Escreva um pouco ou mande um print."); return; }
   const b = $("bl-env"); b.disabled = true; b.textContent = "Enviando…";
   const autor = (S.eu && S.eu.nome) || "Vendedor", urg = BL.tipo === "urgente";
   const tela = (document.querySelector(".tela.on") || {}).id || "";
-  const { error } = await sb.from("crm_sugestoes").insert({ autor, texto:txt, origem:"texto", tipo:urg ? "problema" : BL.tipo, tela:"App do vendedor · " + tela, prioridade:urg ? "urgente" : "normal", status:"nova",
+  let anexos = [];
+  if (BL.print) { try { anexos = await blSobePrint(); } catch (e) { b.disabled = false; b.textContent = "Enviar"; mostraErro("bl-erro", "Não consegui enviar o print agora. Tente de novo ou remova o print. " + amigavel(e)); return; } }
+  const { error } = await sb.from("crm_sugestoes").insert({ autor, texto:txt || "(ver print)", anexos, origem:"texto", tipo:urg ? "problema" : BL.tipo, tela:"App do vendedor · " + tela, prioridade:urg ? "urgente" : "normal", status:"nova",
     historico:[{ em:new Date().toISOString(), por:autor, de:"nova", para:"nova", nota:"Enviada pelo app do vendedor" }], contexto:{ via:"app-vendedor", tela, largura:innerWidth, versao:MINHA_VERSAO } });
   if (error) { b.disabled = false; b.textContent = "Enviar"; mostraErro("bl-erro", "Não consegui enviar agora. Tente de novo. " + amigavel(error)); return; }
-  toast(urg ? "Recebido. Como é urgente, resolvemos em até 48 horas." : "Anotado! Obrigado. As melhorias entram na versão de segunda."); blFecha();
+  BL.print = null; toast(urg ? "Recebido. Como é urgente, resolvemos em até 48 horas." : "Recebido! Obrigado, estamos de olho."); blFecha();
 }
 async function blCarregaLista(){
   const { data, error } = await sb.from("crm_sugestoes").select("id,texto,resposta,status,tipo,created_at").eq("autor_email", (S.eu.email || "").toLowerCase()).order("created_at", { ascending:false }).limit(20);
