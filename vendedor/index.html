@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-102700">
+<meta name="app-versao" content="20261202-111517">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -503,9 +503,17 @@ async function carregaRota(){
   S.rota = data || []; desenhaLista();
 }
 const ST = { planejada:["a visitar", ""], em_visita:["em visita", "em"], concluida:["feita", "ok"], nao_visitada:["não visitada", "nao"] };
+// ponto do cliente para ORDENAR por proximidade: o do cadastro ou, sem ele, o aproximado pela rua (o mesmo do mapa; não vale para o check-in nem para o Waze)
+const pontoDe = v => v.lat != null ? v : (S.aprox && S.aprox[v.visita_id]) || null;
+const distTxt = v => { const q = S.perto && S.pos ? pontoDe(v) : null; return q ? ` · ${v.lat != null ? "" : "≈ "}${distKm(S.pos, q).toFixed(1).replace(".", ",")} km` : ""; };
+async function carregaAprox(){
+  S.aprox = S.aprox || {};
+  const dias = [...new Set(S.rota.filter(v => v.lat == null && !S.aprox[v.visita_id]).map(v => v.dia || new Date().toLocaleDateString("sv-SE")))];
+  for (const d of dias) { const { data, error } = await sb.rpc("app_mapa_dia", { p_seller:S.seller, p_dia:d }); if (error) throw error; (data || []).forEach(x => { if (x.lat != null) S.aprox[x.visita_id] = { lat:x.lat, lon:x.lon }; }); }
+}
 function ordemRota(L){
   const peso = v => v.status === "em_visita" ? 0 : v.status === "planejada" ? 1 : 2;
-  return L.slice().sort((a, b) => peso(a) - peso(b) || (S.perto && S.pos ? (a.lat == null) - (b.lat == null) || (a.lat != null ? distKm(S.pos, a) - distKm(S.pos, b) : 0) : 0) || a.ordem - b.ordem);
+  return L.slice().sort((a, b) => peso(a) - peso(b) || (S.perto && S.pos ? !pontoDe(a) - !pontoDe(b) || (pontoDe(a) ? distKm(S.pos, pontoDe(a)) - distKm(S.pos, pontoDe(b)) : 0) : 0) || a.ordem - b.ordem);
 }
 const wazeDe = v => v.lat != null ? `https://waze.com/ul?ll=${v.lat},${v.lon}&navigate=yes` : `https://waze.com/ul?q=${encodeURIComponent([v.endereco, v.cidade, v.uf].filter(Boolean).join(", ") || v.nome)}&navigate=yes`;
 function motivoTags(v){
@@ -557,7 +565,7 @@ function desenhaLista(){
       `<div class="linha"><button class="btn" onclick="abreCarteira()">${ic("users", 20)} Ver clientes</button><button class="btn suave" onclick="carregaRota()">Atualizar</button></div>`);
     $("h-perto").hidden = true; return;
   }
-  $("h-perto").hidden = false;
+  $("h-perto").hidden = false; $("h-perto").textContent = S.perto ? "Voltar à ordem da rota" : "Mais perto primeiro";
   const pct = Math.round(feitas / total * 100), circ = 2 * Math.PI * 34;
   $("h-prog").innerHTML = `<div class="card" style="display:flex;align-items:center;gap:16px;margin-bottom:0">
     <svg width="84" height="84" viewBox="0 0 84 84" style="flex:none"><circle cx="42" cy="42" r="34" fill="none" stroke="#e3eaf0" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 42 42)"/>
@@ -566,7 +574,7 @@ function desenhaLista(){
   { const bh = $("h-mapa"); if (bh) bh.addEventListener("click", () => abreMapa(new Date().toLocaleDateString("sv-SE"))); }
   const prox = L.find(v => v.status === "em_visita") || L.find(v => v.status === "planejada");
   if (prox) {
-    const dist = S.perto && S.pos && prox.lat != null ? ` · ${distKm(S.pos, prox).toFixed(1).replace(".", ",")} km` : "";
+    const dist = distTxt(prox);
     $("h-prox").innerHTML = `<div class="prox"><div class="tag">${ic("clock", 15)} ${prox.status === "em_visita" ? "Em visita agora" : "Próxima visita"}</div>
       <h2>${esc(prox.nome)}</h2><div class="sub">${ic("pin", 16)} ${esc([prox.endereco, prox.cidade].filter(Boolean).join(" · ") || "Sem endereço")}${dist}</div>
       <div class="t" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${motivoTags(prox)}</div>
@@ -575,15 +583,23 @@ function desenhaLista(){
   } else $("h-prox").innerHTML = "";
   $("h-lista").innerHTML = L.map((v, i) => {
     const feita = v.status === "concluida", nao = v.status === "nao_visitada", atual = prox && prox.visita_id === v.visita_id, [tx, cl] = ST[v.status] || ["", ""];
-    const dist = S.perto && S.pos && v.lat != null ? ` · ${distKm(S.pos, v).toFixed(1).replace(".", ",")} km` : "";
+    const dist = distTxt(v);
     return `<div class="tli ${feita ? "feita" : nao ? "nao" : atual ? "atual" : ""}"><div class="tm">${feita ? ic("check", 18, 2.6) : i + 1}</div>
       <button class="item" data-v="${esc(v.visita_id)}"><div class="grow"><b>${esc(v.nome)}</b><div class="s">${esc([v.cidade, v.uf].filter(Boolean).join(" · ") || "Sem cidade")}${dist}</div><div class="t">${v.status !== "planejada" ? pill(tx, cl) : ""}${motivoTags(v)}</div></div><span class="chev">${ic("chev", 20)}</span></button></div>`; }).join("");
   $("h-lista").querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => abreVisita(b.dataset.v)));
 }
 $("h-atualiza").addEventListener("click", carregaRota);
 $("h-perto").addEventListener("click", async () => {
-  try { S.pos = await posicao(); S.perto = true; desenhaLista(); toast("Ordenado pelo que está mais perto de você."); }
-  catch (e) { toast(e.message); }
+  const b = $("h-perto");
+  if (S.perto) { S.perto = false; desenhaLista(); toast("Voltou à ordem da rota."); return; }
+  b.disabled = true; b.textContent = "Localizando…";
+  try {
+    S.pos = await posicao(); await carregaAprox();
+    const falta = S.rota.filter(v => v.status === "planejada"), sem = falta.filter(v => !pontoDe(v)).length;
+    if (falta.length && sem === falta.length) { desenhaLista(); toast("Esses clientes ainda não têm ponto no mapa. A ordem da rota continua a mesma."); }
+    else { S.perto = true; desenhaLista(); toast("Ordenado pela distância aproximada." + (sem ? " " + sem + (sem === 1 ? " cliente sem ponto no mapa fica no fim." : " clientes sem ponto no mapa ficam no fim.") : "")); }
+  } catch (e) { desenhaLista(); toast(e && e.code ? amigavel(e) : e.message); }
+  finally { b.disabled = false; }
 });
 
 /* ---------- localização e foto ---------- */
