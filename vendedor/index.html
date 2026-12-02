@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-095335">
+<meta name="app-versao" content="20261202-101635">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -213,6 +213,8 @@
   #rd-box h3{ display:flex; gap:8px; align-items:center; } #rd-box h3 svg{ flex:none; margin:0; }
   .dd{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; } .dd button{ flex:1 0 30%; min-height:48px; border:1.5px solid #cfdde6; background:#fff; border-radius:12px; font:inherit; font-weight:700; color:var(--brand); }
   .dd button.ok{ background:var(--accent); border-color:var(--accent); color:#10260a; }
+  /* lembrete do registro da visita */
+  .lembra{ border:2px solid var(--accent); } .lembra ol{ margin:8px 0 12px; padding-left:20px; } .lembra li{ margin:4px 0; }
 </style>
 </head>
 <body>
@@ -521,8 +523,29 @@ function botaoProsp(){
   if (!$("h-pedir")) { const q = document.createElement("button"); q.id = "h-pedir"; q.type = "button"; q.className = "pedir"; q.innerHTML = '<span style="font-size:1.5rem">💬</span><span><b>Algo travou ou tem uma ideia?</b><br><span style="font-size:.9rem">Toque aqui (ou no botão Sugestão) e mande com print. A gente lê e ajusta rápido.</span></span>'; q.addEventListener("click", () => blAbre("enviar")); $("h-lista").parentNode.insertBefore(q, $("h-lista")); }
   if (!b) { b = document.createElement("button"); b.id = "h-prosp"; b.className = "btn suave"; b.type = "button"; b.style.margin = "10px 0"; b.textContent = "➕ Nova prospecção (cliente novo)"; b.addEventListener("click", abreProspeccao); $("h-lista").parentNode.insertBefore(b, $("h-lista")); }
 }
+/* ---------- LEMBRETE: cada vez que a pessoa abre o app, lembra o registro da visita (check-in, foto e relato) ---------- */
+function lembreteVisita(){
+  let box = $("h-lembra");
+  const L = ordemRota(S.rota || []), aberta = L.find(v => v.status === "em_visita"), prox = L.find(v => v.status === "planejada");
+  if (!S.eu.seller_id || soVer() || (!aberta && !prox)) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "h-lembra"; box.className = "card lembra"; $("h-prox").parentNode.insertBefore(box, $("h-prox")); }
+  const com = L.filter(v => v.checkin_em).length;
+  box.innerHTML = aberta
+    ? `<h3 style="font-size:1.1rem;margin:0">Falta fechar a visita em ${esc(aberta.nome)}</h3><p style="margin:8px 0 12px">Antes de ir embora, conte como foi (🎙 falando ou escrevendo) e faça o check-out.</p><button class="btn ok" type="button" data-lb="${esc(aberta.visita_id)}">Contar como foi e fazer check-out</button>`
+    : `<h3 style="font-size:1.1rem;margin:0">Em cada cliente, registre a visita</h3><ol><li>Chegou: abra o cliente e faça o <b>check-in</b>.</li><li>Tire a <b>foto da fachada</b>.</li><li>Na saída: <b>fale (🎙) ou escreva</b> como foi e faça o check-out.</li></ol><p class="muted" style="margin:0 0 10px">${com ? com + (com === 1 ? " visita registrada hoje." : " visitas registradas hoje.") : "Nenhum check-in registrado hoje ainda."}</p><button class="btn ok" type="button" data-lb="${esc(prox.visita_id)}">Cheguei em ${esc(prox.nome)}</button><p class="dica">Está em outro cliente? Toque nele na lista abaixo.</p>`;
+  box.querySelector("[data-lb]").addEventListener("click", e => abreVisita(e.currentTarget.dataset.lb));
+}
+// voltou para o app (depois do Waze, do telefone…) com a visita aberta na tela: lembra o próximo passo
+let SAIU_EM = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") { SAIU_EM = Date.now(); return; }
+  if (!SAIU_EM || Date.now() - SAIU_EM < 60000 || !S.sel || !S.eu || soVer() || !$("t-visita").classList.contains("on")) return;
+  if (S.sel.status === "planejada") toast("Chegou no cliente? Faça o check-in e tire a foto da fachada.");
+  else if (S.sel.status === "em_visita") toast("Antes de sair: conte como foi (falando ou escrevendo) e faça o check-out.");
+});
+
 function desenhaLista(){
-  botaoProsp();
+  botaoProsp(); lembreteVisita();
   const L = ordemRota(S.rota), total = L.length, feitas = L.filter(v => v.status === "concluida" || v.status === "nao_visitada").length, falta = total - feitas;
   if (!total) {
     $("h-prog").innerHTML = ""; $("h-prox").innerHTML = "";
