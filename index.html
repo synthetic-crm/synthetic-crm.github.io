@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261202-095343">
+<meta name="crm-versao" content="20261202-113641">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -505,7 +505,7 @@
   <header>
     <div class="brand"><span class="wm">Torre de Controle</span><span class="brand-logo" title="Synthetic Lubrificantes Especiais"><img src="assets/logo-synthetic.png" alt="Synthetic Lubrificantes Especiais"></span><span class="hdr-title" id="hdr-title">Hoje</span><span class="info-ico" id="hdr-info" tabindex="0" title="Cada cliente numa linha do tempo: a faixa do funil comercial (antes do 1º pedido e na reativação) e a faixa de compras do Fácil123, mês a mês. Clique na faixa do funil para marcar/desmarcar uma etapa na data; clique no nome para abrir a ficha completa.">ⓘ</span></div>
     <form class="pq" id="pq-form" role="search" autocomplete="off" hidden><span class="pq-ico" aria-hidden="true">✨</span><input id="pq-in" type="search" maxlength="600" placeholder="Pergunte aqui: tire qualquer dúvida do sistema" aria-label="Pergunte aqui: tire qualquer dúvida do sistema"><button type="submit">Perguntar</button></form><button type="button" class="pq-mini" id="pq-mini" hidden aria-label="Pergunte aqui" title="Pergunte aqui: tire qualquer dúvida do sistema"><span aria-hidden="true">✨</span><span class="pq-mini-t"> Pergunte aqui</span></button>
-    <div class="who"><span id="hdr-sync" title="Os pedidos do ERP Fácil123 são sincronizados automaticamente a cada 30 minutos (somente leitura)">Fácil123 · …</span><span id="who-role" class="who-role" title="Seu perfil de acesso"></span><span id="who-email"></span><button id="btn-backup" title="Baixar uma cópia de todos os dados do CRM">⬇ Backup</button><button id="btn-logout">Sair</button></div>
+    <div class="who"><span id="hdr-sync" title="Os pedidos do ERP Fácil123 são sincronizados automaticamente três vezes por dia (7h30, 12h30 e 18h30) e de madrugada (somente leitura)">Fácil123 · …</span><span id="who-role" class="who-role" title="Seu perfil de acesso"></span><span id="who-email"></span><button id="btn-backup" title="Baixar uma cópia de todos os dados do CRM">⬇ Backup</button><button id="btn-logout">Sair</button></div>
   </header>
 
   <nav id="rail">
@@ -2058,9 +2058,9 @@ async function boot(){
   eqBadgePedidos(); setInterval(()=>{ EQ.pedidos = null; eqBadgePedidos(); }, 5 * 60000);   // pedidos de acesso esperando o Administrador
 }
 // ---------- SINCRONIZAÇÃO COM O FÁCIL123 (status no cabeçalho e no botão 🔄 da barra lateral) ----------
-const SY_ATRASO_MIN = 75; // roda a cada 30 min; acima disso, algo travou
+const SY_ATRASO_MIN = 570; // roda às 3h, 7h30, 12h30 e 18h30 (reduzido em 02/12 para não pesar no Fácil123); maior intervalo 8h30
 const SY_JOBS = {
-  sync_facil123_30min: 'Vendas e cadastros alterados · a cada 30 min',
+  sync_facil123_30min: 'Vendas e cadastros alterados · 7h30, 12h30 e 18h30',
   crm_sync_pessoas: 'Fichas do CRM a partir dos clientes · a cada 30 min',
   sync_facil123_cadastros_noturno: 'Cadastros completos · todo dia às 3h',
 };
@@ -2073,7 +2073,7 @@ function syEstado(st){
   if(!st.ultima_ok) return 'erro';
   return (Date.now()-new Date(st.ultima_ok).getTime()) > SY_ATRASO_MIN*60000 ? 'atrasada' : 'ok';
 }
-function syProxima(){ const d = new Date(); d.setSeconds(0,0); d.setMinutes(d.getMinutes() < 30 ? 30 : 60); return d; }
+function syProxima(){ const a = new Date(); for(let k = 0; k < 2; k++) for(const [h, m] of [[3,0],[7,30],[12,30],[18,30]]){ const d = new Date(a); d.setDate(d.getDate() + k); d.setHours(h, m, 0, 0); if(d > a) return d; } return a; }
 async function loadSyncInfo(){
   const el = document.getElementById('hdr-sync'), dot = document.getElementById('sync-dot');
   try{
@@ -2100,7 +2100,7 @@ async function openSyncDialog(){
   const est = syEstado(st);
   const hero = {
     ok:       ['✅', 'Tudo funcionando', `Os dados do Fácil123 estão em dia. Última atualização ${syHa(st.ultima_ok)}.`],
-    atrasada: ['⏳', 'Sincronização atrasada', `A última atualização foi ${syHa(st.ultima_ok)}. O normal é a cada 30 minutos.`],
+    atrasada: ['⏳', 'Sincronização atrasada', `A última atualização foi ${syHa(st.ultima_ok)}. O normal é três vezes por dia (7h30, 12h30 e 18h30) e de madrugada.`],
     erro:     ['⚠️', 'Sincronização com erro', 'A última tentativa falhou. Veja o motivo no histórico abaixo.'],
   }[est];
   const dd = st.dados || {};
@@ -2122,7 +2122,7 @@ async function openSyncDialog(){
       <div class="sy-hero ${est}"><div class="ic">${hero[0]}</div><div><h4>${hero[1]}</h4><div class="sub">${hero[2]}</div></div></div>
       <div class="sy-grid">
         <div class="sy-kpi"><div class="k">Última atualização</div><div class="v">${syDt(st.ultima_ok)}</div><div class="d">${syHa(st.ultima_ok)}</div></div>
-        <div class="sy-kpi"><div class="k">Próxima prevista</div><div class="v">${syProxima().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div><div class="d">roda a cada 30 min</div></div>
+        <div class="sy-kpi"><div class="k">Próxima prevista</div><div class="v">${syProxima().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div><div class="d">3h, 7h30, 12h30 e 18h30</div></div>
         <div class="sy-kpi"><div class="k">Últimas 24h</div><div class="v">${st.execucoes_24h} execuções</div><div class="d">${st.falhas_24h ? `<span style="color:var(--red)">${st.falhas_24h} com erro</span>` : 'nenhuma falha'}</div></div>
         <div class="sy-kpi"><div class="k">Venda mais recente</div><div class="v">${syDt(dd.ultima_venda)}</div><div class="d">${syHa(dd.ultima_venda)}</div></div>
       </div>
@@ -3897,7 +3897,7 @@ function mtPdf(){
 async function prInicia(modo){
   if(PR.on || !DT.dots.length) return;
   PR.on = true; PR.i = 0; PR.pausa = false; PR.inicio = Date.now(); PR.modo = modo === 'meta' ? 'meta' : 'retrato';
-  // o Fácil123 sincroniza a cada 30 min: se o mapa foi carregado antes disso, busca a carteira de novo
+  // o Fácil123 sincroniza algumas vezes por dia: se o mapa foi carregado antes disso, busca a carteira de novo
   if(Date.now() - (MP.carregadoEm || 0) > 30*60e3){
     const cap = document.getElementById('dt-cap'); cap.hidden = false; cap.innerHTML = '<b>Atualizando a carteira…</b>';
     try{ MP.loaded = false; await mpLoad(); dtBuild(); }catch(e){ console.warn('carteira não atualizada:', e); MP.loaded = MP.rows.length > 0; }
@@ -7064,7 +7064,7 @@ document.addEventListener('click', e=>{
 });
 async function renderEstoque(){
   const host = document.getElementById('es-body'); if(!host) return;
-  if(!ES.rows || Date.now() - ES.lido > 10*60e3){   // o estoque é relido do Fácil123 a cada 30 min
+  if(!ES.rows || Date.now() - ES.lido > 10*60e3){   // o estoque é relido do Fácil123 a cada sincronização
     host.innerHTML = '<div class="op-more">Lendo os saldos do Fácil123…</div>';
     try{ ES.rows = (await opFetchAll('v_estoque_produto', 'product_id,code,produto,unidade,archived,saldo,lotes_negativos,qtd_vendida_90d,dias_cobertura,atualizado_em,fat_90d,ultima_venda,ja_vendido', ['product_id'])).map(r=> ({ ...r, saldo:Number(r.saldo)||0, q90:Number(r.qtd_vendida_90d)||0, f90:Number(r.fat_90d)||0, cob:r.dias_cobertura==null ? null : Number(r.dias_cobertura) })); ES.lido = Date.now(); }
     catch(e){ host.innerHTML = '<div class="om-err">Não consegui ler o estoque: '+escapeHtml(errMsg(e))+'</div>'; return; }
@@ -7117,7 +7117,7 @@ function esDesenhar(){
         <td class="r ${r.saldo < 0 ? 'neg' : ''}">${fq(r.saldo)}</td><td class="r">${fq(r.q90)}</td><td class="r">${r.q90 ? fq(r.q90/90) : '—'}</td><td class="r">${r.f90 ? fmtMoney(r.f90) : '—'}</td>
         <td>${r.ultima_venda ? fmtDate(r.ultima_venda) : '—'}</td><td>${st(r)}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--ink-soft)">Nada nesta lista.</td></tr>'}</tbody></table></div>
     ${lista.length > 300 ? `<div class="hint">Mostrando 300 de ${fmtNum(lista.length)}. Use a busca ou exporte a lista completa.</div>` : ''}
-    <div class="hint">Saldos lidos do Fácil123 (depósito Principal, todos os lotes somados)${atual ? ' · atualizado em '+new Date(atual).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''} · a leitura se repete a cada 30 minutos.</div>`;
+    <div class="hint">Saldos lidos do Fácil123 (depósito Principal, todos os lotes somados)${atual ? ' · atualizado em '+new Date(atual).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''} · a leitura se repete três vezes por dia (7h30, 12h30 e 18h30) e de madrugada.</div>`;
 }
 document.getElementById('view-estoque').addEventListener('click', e=>{
   const ab = e.target.closest('[data-esaba]'); if(ab){ ES.aba = ab.dataset.esaba; esDesenhar(); return; }
@@ -11164,7 +11164,7 @@ async function fiInadimplencia(host){
     </div>
     ${fiGrafico(D.meses)}
     <div class="cm-chips" style="margin:2px 0 8px">${FI_FAIXAS.map(([f])=>{ const a = agDe(f); return `<button class="cm-chip ${FI.faixa === f ? 'on' : ''}" data-fifx="${f}" title="Clientes cujo boleto em atraso mais antigo está nesta faixa">Atraso de ${f}: <b>${fmtMoney(a.valor)}</b> · ${fmtNum(a.clientes)} clientes</button>`; }).join('')}</div>
-    <div class="tb-rodape" style="margin:0 0 4px">Fonte: o <b>Contas a receber</b> do 123 Fácil das 6 empresas (o mesmo do relatório do financeiro), relido a cada 2 horas. Um título sai do atraso quando o financeiro dá a baixa.</div>
+    <div class="tb-rodape" style="margin:0 0 4px">Fonte: o <b>Contas a receber</b> do 123 Fácil das 6 empresas (o mesmo do relatório do financeiro), relido uma vez por noite. Um título sai do atraso quando o financeiro dá a baixa.</div>
     ${(D.por_situacao || []).length ? `<div class="cm-chips" style="margin:0 0 8px">${D.por_situacao.map(x=> `<button class="cm-chip ${FI.sit === x.situacao ? 'on' : ''}" data-fisit="${escapeHtml(x.situacao)}" title="Situação marcada pelo financeiro (protesto, acordo, desconto…)">${escapeHtml(FI_SIT[x.situacao] || x.situacao)}: <b>${fmtMoney(x.valor)}</b> · ${fmtNum(x.clientes)} clientes</button>`).join('')}</div>` : ''}
     ${(D.por_empresa || []).length ? `<div class="tb-rodape" style="margin:0 0 8px">Em atraso por empresa que faturou: ${(D.por_empresa || []).map(e=> `${escapeHtml(e.empresa)} ${fmtMoney(e.valor)} (${fmtNum(e.clientes)})`).join(' · ')}</div>` : ''}
     <div class="tb-bar">
@@ -11181,7 +11181,7 @@ async function fiInadimplencia(host){
       <td class="n">${Number(r.em_atraso) ? '<b>' + fmtMoney(r.em_atraso) + '</b>' : '—'}</td><td class="n">${r.boletos_atraso || '—'}</td><td class="n ${d > 30 ? 'cm-pend' : ''}">${d != null ? d + ' dias' : '—'}</td>
       <td>${Number(r.em_atraso) > 0 && r.cnpj ? `<select class="fi-sit" data-sitcnpj="${escapeHtml(r.cnpj)}" aria-label="Situação">${['', 'protestado', 'acordo', 'descontado', 'negativado', 'outro'].map(k=> `<option value="${k}" ${(r.situacao || '').split(', ')[0] === k ? 'selected' : ''}>${k ? FI_SIT[k] : '—'}</option>`).join('')}</select>${String(r.situacao || '').includes(',') ? ' <small title="' + escapeHtml(r.situacao) + '">+</small>' : ''}` : ''}</td>
       <td class="n">${Number(r.baixado) ? fmtMoney(r.baixado) : '—'}</td><td class="n">${r.ultima_baixa ? fmtDate(r.ultima_baixa) : '—'}</td>${RT_MAPA && libLivre('nota') ? `<td class="n">${x ? rtSelo(x) : ''}</td>` : ''}<td>${r.pessoa_id && Number(r.em_atraso) > 0 ? `<button class="cm-chip" data-cob="${r.pessoa_id}" title="Mensagem de cobrança pronta para o WhatsApp">💬 Cobrar</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="10" class="vazio">Nenhum cliente com esses filtros.</td></tr>'}</tbody></table></div>
-    <div class="tb-rodape">${L.length > MAX ? `Mostrando ${MAX} de ${fmtNum(L.length)}; use os filtros ou Exportar. ` : ''}${fmtNum(L.length)} clientes · ${fmtMoney(soma(L, 'em_atraso'))} em atraso · ${fmtMoney(soma(L, 'baixado'))} baixados.<details class="tb-como"><summary>ⓘ Como é calculado</summary>Fonte: o Contas a receber do 123 Fácil (módulo financeiro, onde o financeiro dá baixa) da Synthetic e das empresas que faturam as vendas (AMG, Asia, Blendbase, Canada e Korea), relido a cada 2 horas. A situação (protestado, acordo…) é marcada pelo financeiro; a primeira carga veio da planilha de contas a receber de 09/11. Em atraso = venceu há mais de 3 dias e não foi baixado (os 3 dias cobrem compensação e fim de semana). Baixa = título em atraso que foi baixado no Contas a receber; acordo que gera título novo aparece quando o novo é baixado. Baixas lidas desde novembro/2024.${releu ? ' Última leitura completa: ' + releu.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) + '.' : ''}</details></div>`;
+    <div class="tb-rodape">${L.length > MAX ? `Mostrando ${MAX} de ${fmtNum(L.length)}; use os filtros ou Exportar. ` : ''}${fmtNum(L.length)} clientes · ${fmtMoney(soma(L, 'em_atraso'))} em atraso · ${fmtMoney(soma(L, 'baixado'))} baixados.<details class="tb-como"><summary>ⓘ Como é calculado</summary>Fonte: o Contas a receber do 123 Fácil (módulo financeiro, onde o financeiro dá baixa) da Synthetic e das empresas que faturam as vendas (AMG, Asia, Blendbase, Canada e Korea), relido uma vez por noite. A situação (protestado, acordo…) é marcada pelo financeiro; a primeira carga veio da planilha de contas a receber de 09/11. Em atraso = venceu há mais de 3 dias e não foi baixado (os 3 dias cobrem compensação e fim de semana). Baixa = título em atraso que foi baixado no Contas a receber; acordo que gera título novo aparece quando o novo é baixado. Baixas lidas desde novembro/2024.${releu ? ' Última leitura completa: ' + releu.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) + '.' : ''}</details></div>`;
   const re = ()=> fiInadimplencia(host);
   host.querySelectorAll('[data-fifx]').forEach(b=> b.addEventListener('click', ()=>{ FI.faixa = FI.faixa === b.dataset.fifx ? '' : b.dataset.fifx; if(FI.faixa) FI.mostra = 'atraso'; re(); }));
   host.querySelector('#fi-mostra').addEventListener('change', e=>{ FI.mostra = e.target.value; if(FI.mostra !== 'atraso') FI.faixa = ''; re(); });
@@ -12383,7 +12383,7 @@ async function renderPrazo(){
     </div>
     <div class="tb-wrap"><table class="tb-tab"><thead><tr><th>${varias ? 'Gerência / vendedor' : 'Vendedor'}</th><th class="n">Vendido</th><th class="n">Prazo médio</th><th>contra a meta</th><th class="n" title="Prazo médio no ${escapeHtml(aRot)} e a variação: verde = caiu (melhor), vermelho = subiu">Antes</th><th class="n">Com prazo conhecido</th><th class="n">Acima de ${PZ.META} dias</th><th class="n">Notas com prazo</th></tr></thead>
     <tbody>${L.length ? [...grupos.entries()].map(([g, rs])=> (varias ? linha(agrega(g, rs), true) : '') + rs.map(r=> linha(r)).join('')).join('') : '<tr><td colspan="8" class="vazio">Nenhuma venda no período.</td></tr>'}</tbody></table></div>
-    <div class="tb-rodape">"Antes" = ${escapeHtml(aRot)}. Clique num vendedor para ver os pedidos com prazo acima de ${PZ.META} dias. Prazo de uma venda = dias entre a emissão da nota e o vencimento de cada parcela, pesando pelo valor. Os boletos vêm das empresas que faturam (AMG, Asia, Blendbase, Canada e Korea), ligados ao pedido da Synthetic pelo cliente, pelo valor e pela data; a leitura é atualizada a cada 2 horas. Vendedor com cobertura baixa (em cinza) tem prazo pouco representativo.</div>`;
+    <div class="tb-rodape">"Antes" = ${escapeHtml(aRot)}. Clique num vendedor para ver os pedidos com prazo acima de ${PZ.META} dias. Prazo de uma venda = dias entre a emissão da nota e o vencimento de cada parcela, pesando pelo valor. Os boletos vêm das empresas que faturam (AMG, Asia, Blendbase, Canada e Korea), ligados ao pedido da Synthetic pelo cliente, pelo valor e pela data; a leitura é atualizada toda noite. Vendedor com cobertura baixa (em cinza) tem prazo pouco representativo.</div>`;
   host.querySelector('#pz-per').addEventListener('change', e=>{ PZ.per = e.target.value; if(libLivre('periodo-junto')){ TM.per = PZ.per; PZ.junto = true; } renderPrazo(); });
   perLivreLiga(host, 'pz-per', renderPrazo);
   host.querySelector('#pz-tipo')?.addEventListener('change', e=>{ PZ.tipo = e.target.value; renderPrazo(); });
@@ -13217,7 +13217,7 @@ function renderSobre(){
   const depois = ['Meta por vendedor', 'Rastreamento de entrega (transportadora RC)'];
   // padrão Capacity Case (skill apresentacao-torre): como a torre foi montada nesta empresa, nos 3 verbos do site
   const jlc = [
-    ['Lê', 'O sistema que já funciona continua', 'O Fácil123 segue sendo onde se lança pedido, cliente, produto e preço. A torre lê os dados dele a cada 30 minutos, só leitura.'],
+    ['Lê', 'O sistema que já funciona continua', 'O Fácil123 segue sendo onde se lança pedido, cliente, produto e preço. A torre lê os dados dele três vezes por dia (7h30, 12h30 e 18h30), só leitura.'],
     ['Junta', 'O que estava espalhado vira um lugar só', 'As tabelas de preço 1 a 5 e as regras de desconto, que hoje estão fora do Fácil123, ficam aqui num lugar só, com a mesma regra para todos.'],
     ['Cria', 'O que não existia nasce dentro da torre', 'Tabela média, prazo médio e comissão por vendedor e por gerência, e na sequência o CRM de visitas e a margem de contribuição.']];
   const rotina = [
@@ -13226,7 +13226,7 @@ function renderSobre(){
     ['No caminho', 'A Capacity Case acompanha o uso, ouve as sugestões do balão 💬 e ajusta a torre junto com o time. A versão nova sai toda segunda-feira, com as sugestões da semana anterior; o que é urgente (algo não funciona e impede o uso) é resolvido em até 48 horas.']];
   const princ = [
     ['Não é bala de prata.', 'A Synthetic já sabe vender. A Torre não ensina a roda a girar: faz ela girar mais rápido.'],
-    ['Um dado, uma fonte.', 'O que existe no Fácil123 vem de lá, lido a cada 30 minutos. O que ainda não existe é lançado uma vez, aqui. Ninguém digita duas vezes.'],
+    ['Um dado, uma fonte.', 'O que existe no Fácil123 vem de lá, lido três vezes por dia (7h30, 12h30 e 18h30). O que ainda não existe é lançado uma vez, aqui. Ninguém digita duas vezes.'],
     ['Poucos números que importam.', 'Cada pessoa vê os 2 ou 3 indicadores que dependem dela, não um mar de gráficos.'],
     ['Cada um vê o que precisa.', 'O acesso é liberado por pessoa e por perfil. Custos e margens ficam com quem decide.'],
     ['Os dados ficam na Synthetic.', 'O sistema e os dados ficam nas contas da empresa. Ninguém fica refém de ninguém.']];
@@ -13256,7 +13256,7 @@ function renderSobre(){
     <div class="sb-fluxo">
       <div class="sb-passo"><small>1 · ORIGEM</small><b>Fácil123</b><span>Pedidos, clientes, produtos e preços da Synthetic, como já são lançados hoje.</span></div>
       <div class="sb-seta" aria-hidden="true">→</div>
-      <div class="sb-passo"><small>2 · ORGANIZA</small><b>Torre de Controle</b><span>Lê os dados a cada 30 minutos (só leitura) e calcula tabela média, prazo, comissão e clientes parados.</span></div>
+      <div class="sb-passo"><small>2 · ORGANIZA</small><b>Torre de Controle</b><span>Lê os dados três vezes por dia (só leitura) e calcula tabela média, prazo, comissão e clientes parados.</span></div>
       <div class="sb-seta" aria-hidden="true">→</div>
       <div class="sb-passo"><small>3 · MOSTRA</small><b>Cada perfil</b><span>Cada pessoa vê os números que dependem dela, no computador e no celular.</span></div>
       <div class="sb-seta" aria-hidden="true">→</div>
