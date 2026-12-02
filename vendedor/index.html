@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-090858">
+<meta name="app-versao" content="20261202-091823">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -235,7 +235,7 @@
     <ul class="ac" id="a-lista"></ul>
     <p style="margin:6px 0"><b>Para quê:</b> acompanhar e registrar as visitas de trabalho, organizar rotas melhores e apoiar a gestão comercial. Esses registros também servem para a empresa acompanhar o seu trabalho externo.</p>
     <p style="margin:6px 0"><b>Quem vê:</b> você, a sua gerência e supervisão, a diretoria, o analista comercial e o administrador do sistema.</p>
-    <p style="margin:6px 0"><b>Por quanto tempo:</b> a sua localização e as fotos ficam guardadas por <b>12 meses</b> e depois são apagadas. O texto do relatório da visita fica na ficha do cliente, como histórico comercial.</p>
+    <p style="margin:6px 0"><b>Por quanto tempo:</b> a sua localização, as fotos e o registro de uso das telas ficam guardados por <b>12 meses</b> e depois são apagados. O texto do relatório da visita fica na ficha do cliente, como histórico comercial.</p>
     <p style="margin:6px 0"><b>Seus direitos:</b> você pode pedir à gerência, a qualquer momento, para saber quais dados seus estão registrados, corrigir ou tirar dúvidas. O ditado por voz usa o reconhecimento de fala do seu celular; o app não guarda o áudio, só o texto que você confere e envia.</p>
     <label class="chk"><input type="checkbox" id="a-ok"> <span>Li e estou ciente do que é registrado.</span></label>
     <div class="erro" id="a-erro"></div>
@@ -327,7 +327,7 @@ const SUPABASE_URL = "https://kszwycktftzpmxzpyvdt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_vI74WHyJWs2hm-4wlRfVhw__FKP8Vl2";   // chave pública por desenho: o banco protege tudo com login, RLS e funções
 if (!window.supabase) { document.body.innerHTML = '<div style="padding:40px 20px;text-align:center;font-family:system-ui"><h2>Sem internet</h2><p>Abra o app de novo quando tiver sinal.</p><button onclick="location.reload()" style="min-height:52px;padding:0 24px;font-size:1.1rem">Tentar de novo</button></div>'; throw new Error("sem supabase"); }
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);   // mesma sessão do CRM (mesmo endereço)
-const VERSAO_ACEITE = "3";
+const VERSAO_ACEITE = "4";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const S = { eu:null, rota:[], pos:null, perto:false, sel:null, seller:null, sellers:[], semDia:null };
@@ -358,14 +358,32 @@ const ini = n => { const p = String(n || "?").trim().split(/\s+/).filter(Boolean
 const av = (n, g) => { let h = 0; String(n || "").split("").forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return `<span class="av${g ? " g" : ""}" style="background:${CORES[h % CORES.length]}">${esc(ini(n))}</span>`; };
 const pill = (t, c) => `<span class="pill ${c || ""}">${esc(t)}</span>`;
 
+/* ---------- REGISTRO DE USO: telas abertas, toques e erros (nunca o que se digita). Serve para ver onde o app trava. ---------- */
+const USOA = { fila:[], sessao:Math.random().toString(36).slice(2) + Date.now().toString(36), uid:null, tela:"", desde:Date.now() };
+function usoApp(tipo, alvo, detalhe){
+  if (!S.eu || !USOA.uid || ["t-login", "t-senha"].includes(USOA.tela)) return;
+  USOA.fila.push({ user_id:USOA.uid, email:String(S.eu.email || "").toLowerCase(), sessao:USOA.sessao, tipo, rota:"app-vendedor/" + USOA.tela.replace(/^t-/, ""), alvo:alvo == null ? null : String(alvo).replace(/\s+/g, " ").trim().slice(0, 120), detalhe:detalhe || null });
+  if (USOA.fila.length > 40) usoAppEnvia();
+}
+async function usoAppEnvia(){
+  if (!USOA.fila.length) return; const lote = USOA.fila.splice(0, 100);
+  try { const { error } = await sb.from("uso_eventos").insert(lote); if (error) throw error; } catch (e) { USOA.fila = lote.concat(USOA.fila).slice(-200); }
+}
+function usoAppTela(id){ const ant = USOA.tela, ms = Date.now() - USOA.desde; if (id === ant) return; USOA.tela = id; USOA.desde = Date.now(); usoApp("tela", id.replace(/^t-/, ""), ant ? { anterior:ant.replace(/^t-/, ""), ms_na_anterior:ms } : null); }
+setInterval(usoAppEnvia, 15000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { usoApp("saida", null); usoAppEnvia(); } });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button, a, summary"); if (!b) return; usoApp("clique", b.getAttribute("aria-label") || b.textContent || b.id); }, true);
+window.addEventListener("error", e => usoApp("erro", e.message));
+
 function tela(id){
+  usoAppTela(id);
   document.querySelectorAll(".tela").forEach(t => t.classList.toggle("on", t.id === id)); window.scrollTo(0, 0);
   const abas = ["t-hoje", "t-carteira", "t-semana", "t-vendas"].includes(id) && !(S.interno && !S.seller); $("tabbar").style.display = abas ? "flex" : "none"; document.body.classList.toggle("com-abas", abas);
   document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
   $("bl-wrap").style.display = ["t-login", "t-senha", "t-aceite"].includes(id) ? "none" : "block";
 }
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3200); }
-function mostraErro(id, msg){ const e = $(id); e.textContent = msg || ""; e.classList.toggle("on", !!msg); }
+function mostraErro(id, msg){ const e = $(id); e.textContent = msg || ""; e.classList.toggle("on", !!msg); if (msg) usoApp("erro", msg); }
 function amigavel(e){
   const m = String((e && e.message) || e || "");
   if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "Sem internet agora. Confira o sinal e tente de novo.";
@@ -386,7 +404,7 @@ $("tabbar").innerHTML = [["t-semana", "cal", "Semana"], ["t-hoje", "pin", "Hoje"
   .map(([id, i, t]) => `<button data-tab="${id}"><span class="pl">${ic(i, 24)}</span>${t}</button>`).join("");
 ["h-atualiza", "sm-atualiza", "vd-atualiza", "c-atualiza"].forEach(i => { $(i).innerHTML = ic("refresh", 22); });
 $("v-volta").innerHTML = ic("back", 24, 2.2); $("pd-volta").innerHTML = ic("back", 24, 2.2); $("c-lupa").innerHTML = ic("search", 20);
-$("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Tirada no check-in. Não fotografe pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."]]
+$("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Tirada no check-in. Não fotografe pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."], ["list", "As telas que você abre, onde toca e os erros que aparecem", "Nunca o que você digita. Serve para ver onde o app trava e melhorar."]]
   .map(([i, t, d]) => `<li><i>${ic(i, 20)}</i><span><b>${t}</b><br><span class="muted">${d}</span></span></li>`).join("");
 
 /* ---------- entrar ---------- */
@@ -422,6 +440,7 @@ async function boot(){
     try { await sb.auth.signOut({ scope:"local" }); } catch (e) {} return;
   }
   S.eu = data; S.interno = false;
+  try { const { data:au } = await sb.auth.getUser(); USOA.uid = au && au.user && au.user.id; usoApp("tela", "entrou", { largura:innerWidth, versao:(document.querySelector('meta[name="app-versao"]') || {}).content }); } catch (e) {}
   // vendedor da equipe interna (vendas por telefone) trabalha na tela Hoje do sistema, não em visita de campo
   if (data.seller_id) { try { const { data: tp } = await sb.from("crm_vendedor_tipo").select("tipo").eq("seller_id", data.seller_id).maybeSingle(); S.interno = !!(tp && tp.tipo === "interno"); } catch (e) {} }
   if (!data.aceite) { tela("t-aceite"); return; }
@@ -615,6 +634,7 @@ function ligaCheckin(){
       Object.assign(v, { status:"em_visita", checkin_em:new Date().toISOString() });
       toast(p.prec > 150 ? "Check-in feito (localização aproximada, ±" + Math.round(p.prec) + " m)." : "Check-in feito."); pintaVisita();
     } catch (e) {
+      if (/Aceite o aviso/.test(String(e.message))) { toast("O aviso do app mudou. Leia e toque em Começar."); tela("t-aceite"); return; }
       if (/já foi iniciada/.test(String(e.message))) { toast("Este check-in já estava registrado."); tela("t-hoje"); carregaRota(); return; }   // a resposta se perdeu na rede, mas gravou
       const lg = /LONGE\|(\d+)/.exec(String(e.message || ""));
       if (lg) { const m = Number(lg[1]); $("lg-t").textContent = "Você está a " + (m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : m + " m") + " do endereço do cliente."; $("lg-box").hidden = false; b.disabled = false; b.textContent = "Fazer check-in"; return; }
@@ -1072,8 +1092,8 @@ function blDesenha(){
   if (BL.aba === "apres") {
     f.innerHTML = topo + `<div class="apres"><p><b>Synthetic Comercial</b> é o aplicativo do vendedor de campo da Synthetic. Faz parte da Torre de Controle - Synthetic.</p>
       <h3>O que ele faz</h3><ul><li><b>Lê</b> as suas vendas e a sua carteira no sistema.</li><li><b>Junta</b> tudo: quem visitar, o que ele costuma comprar e o que oferecer a mais.</li><li><b>Cria</b> a sua rota, abre o Waze e guarda o relatório de cada visita.</li></ul>
-      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in.</li><li>O relatório que você conta no check-out.</li></ul>
-      <p>Você vê tudo o que é registrado sobre você. A localização e as fotos ficam guardadas por 12 meses e depois são apagadas.</p>
+      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in.</li><li>O relatório que você conta no check-out.</li><li>As telas que você abre, onde toca e os erros que aparecem, para melhorar o app. Nunca o que você digita.</li></ul>
+      <p>Você vê tudo o que é registrado sobre você. A localização, as fotos e o registro de uso ficam guardados por 12 meses e depois são apagados.</p>
       <h3>Como usar no dia a dia</h3><ul><li>Hoje: a rota do dia, com o mínimo de 3 visitas.</li><li>Chegou: check-in com foto. Saiu: check-out com o relatório (pode falar).</li><li>Clientes e Vendas: a sua carteira, o histórico de cada cliente e as suas vendas.</li></ul>
       <h3>Versão nova toda segunda</h3><p>Toda segunda-feira sai uma versão nova, com melhorias. Se algo não funcionar e impedir o uso, escolha "Urgente" aqui no 💬: resolvemos em até 48 horas.</p></div>
       <button class="btn" id="bl-ok" type="button" style="margin-top:12px">Entendi</button>`;
