@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-092313">
+<meta name="app-versao" content="20261202-093735">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -209,6 +209,10 @@
   #ed-cv{ max-width:100%; max-height:100%; background:#fff; border-radius:8px; touch-action:none; }
   #ed-rod{ width:min(100%,480px); display:flex; gap:8px; padding:10px 14px 18px; } #ed-rod button{ flex:1; }
   .pedir{ display:flex; gap:10px; align-items:center; width:100%; text-align:left; border:1.5px dashed var(--brand2); background:#eef6fb; border-radius:16px; padding:12px 14px; margin:10px 0; font:inherit; color:var(--brand); cursor:pointer; }
+  /* escolher o dia da visita */
+  #rd-box h3{ display:flex; gap:8px; align-items:center; } #rd-box h3 svg{ flex:none; margin:0; }
+  .dd{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; } .dd button{ flex:1 0 30%; min-height:48px; border:1.5px solid #cfdde6; background:#fff; border-radius:12px; font:inherit; font-weight:700; color:var(--brand); }
+  .dd button.ok{ background:var(--accent); border-color:var(--accent); color:#10260a; }
 </style>
 </head>
 <body>
@@ -779,12 +783,13 @@ async function carregaCarteira(){
 function desenhaCarteira(){
   const L = S.cart || [], n = g => L.filter(c => c.grupo === g).length, q = $("c-busca").value.trim().toLowerCase();
   $("c-sub").textContent = L.length + " clientes na carteira";
-  const chips = [["agora", "Comprar agora"], ["encolhendo", "Encolhendo"], ["parado", "Parados"], ["todos", "Todos"]];
-  $("c-chips").innerHTML = chips.map(([k, t]) => `<button class="chp ${S.filtro === k && !q ? "on" : ""}" data-f="${k}">${t} <small>${k === "todos" ? L.length : n(k)}</small></button>`).join("");
+  const chips = [["agora", "Comprar agora"], ["m30", "30 a 60 dias"], ["encolhendo", "Encolhendo"], ["parado", "Parados"], ["todos", "Todos"]];
+  const m30 = c => c.dias_sem_comprar >= 30 && c.dias_sem_comprar <= 60;
+  $("c-chips").innerHTML = chips.map(([k, t]) => `<button class="chp ${S.filtro === k && !q ? "on" : ""}" data-f="${k}">${t} <small>${k === "todos" ? L.length : k === "m30" ? L.filter(m30).length : n(k)}</small></button>`).join("");
   $("c-chips").querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { S.filtro = b.dataset.f; $("c-busca").value = ""; desenhaCarteira(); }));
   const digitos = q.replace(/\D/g, "");
   const V = q ? L.filter(c => (c.nome || "").toLowerCase().includes(q) || (c.cidade || "").toLowerCase().includes(q) || (c.contato || "").toLowerCase().includes(q) || (digitos.length >= 3 && String(c.telefone || "").replace(/\D/g, "").includes(digitos)))
-                : S.filtro === "todos" ? L : L.filter(c => c.grupo === S.filtro);
+                : S.filtro === "todos" ? L : S.filtro === "m30" ? L.filter(m30).sort((a, b) => (b.valor_mensal || 0) - (a.valor_mensal || 0)) : L.filter(c => c.grupo === S.filtro);
   $("c-lista").innerHTML = V.map(c => {
     const g = GRP[c.grupo] || ["", ""];
     return `<button class="item" data-c="${esc(c.pessoa_id)}" style="margin-bottom:10px">${av(c.nome)}<div class="grow"><b>${esc(c.nome)}</b><div class="s">${esc([c.cidade, c.uf].filter(Boolean).join(" · ") || "Sem cidade")}${c.dias_sem_comprar != null ? " · há " + c.dias_sem_comprar + " dias" : ""}</div><div class="t">${pill(g[0], g[1])}${c.ciclo_medio_dias ? pill("compra a cada " + c.ciclo_medio_dias + " dias") : ""}</div></div>
@@ -804,17 +809,29 @@ function pintaCliente(){
   const c = S.cl, el = $("v-corpo"), ver = soVer(), wa = tel(c.telefone), g = GRP[c.grupo] || ["", ""];
   $("v-titulo").textContent = c.nome; $("v-sub").textContent = [c.cidade, c.uf].filter(Boolean).join(" · ");
   const end = [c.endereco, c.cidade, c.uf].filter(Boolean).join(", "), waze = wazeDe(c);
-  el.innerHTML = acoesRapidas(wa, waze) + ofertaHtml() + (ver ? "" : pedidoBtnHtml()) + `<div class="card"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${av(c.nome, true)}<div>${pill(g[0], g[1])}<div class="muted" style="margin-top:4px">${esc(c.contato || "Sem contato cadastrado")}</div></div></div>
+  el.innerHTML = acoesRapidas(wa, waze) + (ver ? "" : rotaDiaHtml()) + ofertaHtml() + (ver ? "" : pedidoBtnHtml()) + `<div class="card"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${av(c.nome, true)}<div>${pill(g[0], g[1])}<div class="muted" style="margin-top:4px">${esc(c.contato || "Sem contato cadastrado")}</div></div></div>
       <div class="tiles"><div class="tile"><small>Última compra</small><b>${c.ultima_compra ? new Date(c.ultima_compra + "T12:00").toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" }) : "—"}</b><small>${c.dias_sem_comprar != null ? "há " + c.dias_sem_comprar + " dias" : ""}</small></div>
         <div class="tile"><small>Compra por mês</small><b>${real2(c.valor_mensal).replace(",00", "")}</b></div>
         <div class="tile"><small>12 meses</small><b>${reais(c.fat_12m)}</b></div>
         <div class="tile"><small>Compra a cada</small><b>${c.ciclo_medio_dias ? c.ciclo_medio_dias + " dias" : "—"}</b></div></div>
       ${c.valor_mix_perdido > 0 ? `<div class="aviso" style="margin-bottom:0">Parou de levar produtos que somavam <b>${reais(c.valor_mix_perdido)}</b> em 12 meses.</div>` : ""}
-      <div class="dado" style="margin-top:8px"><span>Endereço</span><span>${esc(end || "Sem endereço no cadastro")}</span></div></div>${historicoHtml()}${ver ? "" : `<button class="btn suave" id="cl-rota">${ic("pin", 20)} Adicionar à rota de hoje</button>`}`;
+      <div class="dado" style="margin-top:8px"><span>Endereço</span><span>${esc(end || "Sem endereço no cadastro")}</span></div></div>${historicoHtml()}`;
   ligaOferta(c.pessoa_id, c.dias_sem_comprar != null ? "revisao" : "pesquisa", wa, c.nome); ligaHistorico(c.pessoa_id); if (!ver) ligaPedidoBtn(c.pessoa_id, c.nome, c.telefone, c.contato, "t-visita");
-  const add = $("cl-rota"); if (add) add.addEventListener("click", async () => {
-    add.disabled = true; const { error } = await sb.rpc("app_adicionar_visita", { p_pessoa:c.pessoa_id });
-    if (error) { add.disabled = false; toast(amigavel(error)); return; } S.rota = []; toast("Cliente adicionado à rota de hoje."); add.innerHTML = ic("check", 20, 2.6) + " Na rota de hoje"; });
+  ligaRotaDia(c.pessoa_id);
+}
+// o próprio vendedor escolhe o dia: hoje, amanhã ou os próximos dias úteis
+function diasUteis(n){ const L = []; const d = new Date(); while (L.length < n) { const w = d.getDay(); if (w !== 0 && w !== 6) L.push(new Date(d)); d.setDate(d.getDate() + 1); } return L; }
+function rotaDiaHtml(){
+  const hoje = new Date().toLocaleDateString("sv-SE"), am = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE");
+  return `<div class="card" id="rd-box"><h3 style="font-size:1.05rem;margin:0">${ic("pin", 18)} Colocar na rota em qual dia?</h3><div class="dd">${diasUteis(9).map(d => { const iso = d.toLocaleDateString("sv-SE"), nome = iso === hoje ? "Hoje" : iso === am ? "Amanhã" : ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][d.getDay()] + " " + dmx(iso); return `<button type="button" data-rd="${iso}">${nome}</button>`; }).join("")}</div></div>`;
+}
+function ligaRotaDia(pid){
+  const box = $("rd-box"); if (!box) return;
+  box.querySelectorAll("[data-rd]").forEach(b => b.addEventListener("click", async () => {
+    b.disabled = true; const { error } = await sb.rpc("app_adicionar_visita", { p_pessoa:pid, p_dia:b.dataset.rd });
+    if (error) { b.disabled = false; toast(amigavel(error)); return; }
+    S.rota = []; S.sem = null; b.classList.add("ok"); b.textContent = "✓ " + b.textContent; toast("Cliente colocado na rota de " + dmx(b.dataset.rd) + ".");
+  }));
 }
 
 /* ---------- SEMANA ---------- */
@@ -850,11 +867,12 @@ function desenhaSemana(){
   const ini = String(d.semana).slice(0, 10), fim = new Date(new Date(ini + "T12:00:00").getTime() + 6 * 864e5).toISOString().slice(0, 10), hojeIso = new Date().toLocaleDateString("sv-SE");
   $("sm-sub").textContent = dmx(ini) + " a " + dmx(fim);
   const pr = d.progresso || {}, itens = d.itens || [], vis = d.visitas || [], feitas = vis.filter(v => v.status === "concluida").length;
-  const base = itens.length ? itens : vis.map(v => ({ pessoa_id:v.pessoa_id, nome:v.nome, cidade:v.cidade, estrategia:v.origem === "lead" ? "prospect" : "reativar", motivo:v.demandada ? "Visita demandada pela gestão" : "", dia:v.dia, ordem:v.ordem, visitado:v.status === "concluida", comprou:false }));
+  const base = itens.length ? itens.slice() : vis.map(v => ({ pessoa_id:v.pessoa_id, nome:v.nome, cidade:v.cidade, estrategia:v.origem === "lead" ? "prospect" : "reativar", motivo:v.demandada ? "Visita demandada pela gestão" : "", dia:v.dia, ordem:v.ordem, visitado:v.status === "concluida", comprou:false }));
   const dias = Array.from({ length:5 }, (_, k) => new Date(new Date(ini + "T12:00:00").getTime() + k * 864e5).toISOString().slice(0, 10));
   const NOME_DIA = { segunda:0, "terça":1, terca:1, quarta:2, quinta:3, sexta:4 };
   // o Especialista grava o dia como nome ("Segunda"..."Sexta") ou como data; "telefone" é a lista para ligar
   const chave = i => { const v = String(i.dia || ""); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; const n = NOME_DIA[v.toLowerCase()]; return n != null ? dias[n] : "telefone"; };
+  if (itens.length) vis.forEach(v => { if (!base.some(i => i.pessoa_id === v.pessoa_id && chave(i) === v.dia)) base.push({ pessoa_id:v.pessoa_id, nome:v.nome, cidade:v.cidade, estrategia:v.origem === "lead" ? "prospect" : "reativar", motivo:"Você colocou na rota", dia:v.dia, ordem:v.ordem, visitado:v.status === "concluida", comprou:false }); });
   const cont = k => base.filter(i => chave(i) === k).length;
   if (!S.semDia || (S.semDia !== "telefone" && !dias.includes(S.semDia))) S.semDia = dias.includes(hojeIso) && cont(hojeIso) ? hojeIso : (dias.find(k => cont(k)) || (cont("telefone") ? "telefone" : dias.includes(hojeIso) ? hojeIso : dias[0]));
   let h = `<div class="stats sobe"><div class="stat g"><b>${reais(pr.vendido)}</b><span>vendido na semana</span></div><div class="stat"><b>${pr.pedidos || 0}</b><span>pedidos</span></div><div class="stat"><b>${feitas}/${vis.length}</b><span>visitas feitas</span></div></div>`;
