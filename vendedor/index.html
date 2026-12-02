@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-094153">
+<meta name="app-versao" content="20261202-095335">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -1049,7 +1049,7 @@ function pintaPedidoFechado(){
     <button class="btn" id="pd-zap" type="button">📲 Enviar ao cliente (WhatsApp + PDF)</button>
     ${fechado ? "" : `<div class="linha" style="margin-top:10px"><button class="btn suave" id="pd-ass" type="button">✍️ Assinatura do cliente</button><button class="btn suave" id="pd-ok" type="button">✔ OK do vendedor</button></div>
     <div style="text-align:center"><button class="lk" id="pd-edita" type="button">Voltar e editar</button></div>`}
-    ${fechado ? `<p class="dica">O pedido está registrado. O administrativo lança no Fácil123. Para guardar a prova, envie o PDF acima.</p>` : ""}`;
+    ${fechado ? `<p class="dica">Proposta registrada. Lembre: o pedido oficial você lança no Fácil123, como sempre. Para guardar a prova, envie o PDF acima.</p>` : ""}`;
   $("pd-zap").addEventListener("click", pdEnviar);
   if (!fechado) { $("pd-ass").addEventListener("click", pdTelaAssina); $("pd-ok").addEventListener("click", pdTelaOk); $("pd-edita").addEventListener("click", () => { PD.status = null; PD.id = null; pintaPedido(); }); }
 }
