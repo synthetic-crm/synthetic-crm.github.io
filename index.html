@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261203-102630">
+<meta name="crm-versao" content="20261203-154947">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -505,7 +505,7 @@
   <header>
     <div class="brand"><span class="wm">Torre de Controle</span><span class="brand-logo" title="Synthetic Lubrificantes Especiais"><img src="assets/logo-synthetic.png" alt="Synthetic Lubrificantes Especiais"></span><span class="hdr-title" id="hdr-title">Hoje</span><span class="info-ico" id="hdr-info" tabindex="0" title="Cada cliente numa linha do tempo: a faixa do funil comercial (antes do 1º pedido e na reativação) e a faixa de compras do Fácil123, mês a mês. Clique na faixa do funil para marcar/desmarcar uma etapa na data; clique no nome para abrir a ficha completa.">ⓘ</span></div>
     <form class="pq" id="pq-form" role="search" autocomplete="off" hidden><span class="pq-ico" aria-hidden="true">✨</span><input id="pq-in" type="search" maxlength="600" placeholder="Pergunte aqui: tire qualquer dúvida do sistema" aria-label="Pergunte aqui: tire qualquer dúvida do sistema"><button type="submit">Perguntar</button></form><button type="button" class="pq-mini" id="pq-mini" hidden aria-label="Pergunte aqui" title="Pergunte aqui: tire qualquer dúvida do sistema"><span aria-hidden="true">✨</span><span class="pq-mini-t"> Pergunte aqui</span></button>
-    <div class="who"><span id="hdr-sync" title="Os pedidos do ERP Fácil123 são sincronizados automaticamente a cada 30 minutos, de segunda a sexta, das 7h às 19h, com os últimos 3 dias; estoque e releitura completa no domingo às 23h (somente leitura)">Fácil123 · …</span><span id="who-role" class="who-role" title="Seu perfil de acesso"></span><span id="who-email"></span><button id="btn-backup" title="Baixar uma cópia de todos os dados do CRM">⬇ Backup</button><button id="btn-logout">Sair</button></div>
+    <div class="who"><span id="hdr-sync" title="Os pedidos do ERP Fácil123 são sincronizados automaticamente a cada 30 minutos, de segunda a sexta, das 7h às 19h, só o que mudou; estoque e releitura completa no domingo às 23h (somente leitura)">Fácil123 · …</span><span id="who-role" class="who-role" title="Seu perfil de acesso"></span><span id="who-email"></span><button id="btn-backup" title="Baixar uma cópia de todos os dados do CRM">⬇ Backup</button><button id="btn-logout">Sair</button></div>
   </header>
 
   <nav id="rail">
@@ -2103,7 +2103,7 @@ async function openSyncDialog(){
   const hero = {
     ok:       ['✅', 'Tudo funcionando', `Os dados do Fácil123 estão em dia. Última atualização ${syHa(st.ultima_ok)}.`],
     atrasada: ['⏳', 'Sincronização atrasada', `A última atualização foi ${syHa(st.ultima_ok)}. O normal é a cada 30 minutos, de segunda a sexta, das 7h às 19h.`],
-    erro:     ['⚠️', 'Sincronização com erro', 'A última tentativa falhou. Veja o motivo no histórico abaixo.'],
+    erro:     /respondeu 401/.test(((st.execucoes||[]).find(x=> x.finished_at)||{}).message||'') ? ['⛔', 'O Fácil123 recusou o acesso', 'A leitura automática parou e só tenta de novo em 24 horas. Peça ao Fácil123 para liberar o token; depois, o Master usa “Sincronizar agora”.'] : ['⚠️', 'Sincronização com erro', 'A última tentativa falhou. Veja o motivo no histórico abaixo.'],
   }[est];
   const dd = st.dados || {};
   const rows = (st.execucoes||[]).map(x=>{
