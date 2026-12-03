@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261202-161843">
+<meta name="app-versao" content="20261203-084334">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -222,6 +222,11 @@
   /* voltar quando, foto na saída e cliente parecido */
   #r-quando, #r-foto{ margin-top:12px; } #r-quando h3, #r-foto h3{ font-size:1.05rem; margin:0; }
   #pr-parecido{ border:2px solid #e0a100; border-radius:14px; padding:12px; margin-top:12px; } #pr-parecido .opc{ border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+  /* foto obrigatória e aviso da gestão na tela */
+  #cam-box textarea{ width:100%; margin-top:8px; }
+  #av-fundo{ position:fixed; inset:0; z-index:80; background:rgba(15,31,42,.72); display:flex; align-items:center; justify-content:center; padding:18px; }
+  #av-fundo .card{ max-width:440px; width:100%; margin:0; border-top:6px solid var(--accent); max-height:90vh; overflow:auto; }
+  #av-fundo h2{ font-size:1.35rem; margin:0 0 10px; } #av-fundo p{ white-space:pre-wrap; margin:0 0 16px; font-size:1.05rem; line-height:1.45; }
 </style>
 </head>
 <body>
@@ -430,7 +435,7 @@ $("tabbar").innerHTML = [["t-semana", "cal", "Semana"], ["t-hoje", "pin", "Hoje"
   .map(([id, i, t]) => `<button data-tab="${id}"><span class="pl">${ic(i, 24)}</span>${t}</button>`).join("");
 ["h-atualiza", "sm-atualiza", "vd-atualiza", "c-atualiza"].forEach(i => { $(i).innerHTML = ic("refresh", 22); });
 $("v-volta").innerHTML = ic("back", 24, 2.2); $("pd-volta").innerHTML = ic("back", 24, 2.2); $("c-lupa").innerHTML = ic("search", 20);
-$("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Tirada no check-in ou, se não der, na saída. Não fotografe pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."], ["list", "As telas que você abre, onde toca e os erros que aparecem", "Nunca o que você digita. Serve para ver onde o app trava e melhorar."]]
+$("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Obrigatória no check-in. Não fotografe pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."], ["list", "As telas que você abre, onde toca e os erros que aparecem", "Nunca o que você digita. Serve para ver onde o app trava e melhorar."]]
   .map(([i, t, d]) => `<li><i>${ic(i, 20)}</i><span><b>${t}</b><br><span class="muted">${d}</span></span></li>`).join("");
 
 /* ---------- entrar ---------- */
@@ -483,6 +488,16 @@ const soVer = () => !!(S.seller && S.seller !== S.eu.seller_id);
 /* ---------- HOJE ---------- */
 function distKm(a, b){ const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dn = r(b.lon - a.lon);
   const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+let AV_ON = false;
+async function mostraAvisos(){
+  if (AV_ON || !S.eu || !S.eu.seller_id) return;
+  let data = null; try { ({ data } = await sb.rpc("app_meus_avisos")); } catch (e) {}
+  if (AV_ON || !data || !data.length) return;
+  AV_ON = true; const a = data[0], f = document.createElement("div"); f.id = "av-fundo";
+  f.innerHTML = `<div class="card" role="alertdialog" aria-modal="true"><h2>${esc(a.titulo)}</h2><p>${esc(a.texto)}</p><button class="btn ok" type="button">Entendi</button></div>`;
+  document.body.appendChild(f);
+  f.querySelector("button").addEventListener("click", async e => { e.currentTarget.disabled = true; const { error } = await sb.rpc("app_aviso_lido", { p_id:a.id }); if (error) { e.currentTarget.disabled = false; toast(amigavel(error)); return; } f.remove(); AV_ON = false; mostraAvisos(); });
+}
 async function abreHoje(){
   tela("t-hoje"); $("h-hello").textContent = saudacao() + ","; $("h-titulo").textContent = (S.eu.nome || "vendedor").split(" ")[0]; $("h-sub").textContent = dia();
   // gestão sem carteira própria: escolhe o vendedor para ver como ele vê (acompanhamento)
@@ -505,7 +520,7 @@ async function carregaRota(){
   mostraErro("h-erro", ""); $("h-prog").innerHTML = ""; $("h-prox").innerHTML = ""; $("h-lista").innerHTML = skel(3);
   const { data, error } = await sb.rpc("app_rota_dia", { p_seller:S.seller });
   if (error) { $("h-lista").innerHTML = ""; mostraErro("h-erro", amigavel(error)); return; }
-  S.rota = data || []; desenhaLista(); retomaPerto();
+  S.rota = data || []; desenhaLista(); retomaPerto(); mostraAvisos();
 }
 // quem ordenou por proximidade hoje continua assim ao reabrir o app
 const PERTO_K = "perto-dia";
@@ -564,6 +579,7 @@ function lembreteVisita(){
 let SAIU_EM = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") { SAIU_EM = Date.now(); return; }
+  mostraAvisos();
   if (!SAIU_EM || Date.now() - SAIU_EM < 60000 || !S.sel || !S.eu || soVer() || !$("t-visita").classList.contains("on")) return;
   if (S.sel.status === "planejada") toast("Chegou no cliente? Faça o check-in e tire a foto da fachada.");
   else if (S.sel.status === "em_visita") toast("Antes de sair: conte como foi (falando ou escrevendo) e faça o check-out.");
@@ -658,11 +674,11 @@ function pintaVisita(){
   let acao = "";
   if (ver) acao = `<div class="aviso">Você está só acompanhando. Quem faz o check-in e o check-out é o vendedor.</div>`;
   else if (v.status === "planejada") acao = passos(v.status) + `<div class="card"><h3 style="font-size:1.15rem">Chegou? Faça o check-in</h3>
-      <p class="muted" style="margin:6px 0 0">O app registra a sua localização e a foto da fachada. Pode tirar de fora, da calçada, antes de entrar; se não der agora, o app oferece na saída.</p>
+      <p class="muted" style="margin:6px 0 0"><b>A foto da fachada é obrigatória.</b> Tire da calçada, mostrando a fachada ou o número do comércio. Não precisa pedir ao cliente e não fotografe pessoas.</p>
       <input type="file" id="f-foto" accept="image/*" capture="environment" hidden>
       <button class="btn suave" id="f-btn" style="margin-top:12px">${ic("cam", 22)} Tirar foto da fachada</button><img id="f-prev" class="foto" alt="" hidden>
-      <button class="lk" id="f-sem" style="margin-top:4px">Não consegui tirar a foto</button><div id="f-motivos" hidden><div class="opts" id="f-mot"></div></div>
-      <div class="erro" id="c-erro"></div><div id="lg-box" hidden class="card" style="border:2px solid #e0a100;margin-top:10px"><b id="lg-t">Você está longe do endereço do cliente.</b><p class="muted" style="margin:4px 0 8px">Diga o motivo para fazer o check-in aqui.</p><div class="opts" id="lg-mot"></div></div><div style="height:10px"></div><button class="btn ok" id="c-ok" disabled>Fazer check-in</button><p class="dica" id="c-dica">Tire a foto (ou escolha o motivo) para liberar.</p></div>
+      <button class="lk" id="f-sem" style="margin-top:4px">A câmera do celular não funcionou</button><div id="cam-box" hidden><textarea id="cam-txt" class="pr-i" maxlength="180" rows="3" placeholder="Explique o que aconteceu com a câmera (a gestão vai ler)"></textarea></div>
+      <div class="erro" id="c-erro"></div><div id="lg-box" hidden class="card" style="border:2px solid #e0a100;margin-top:10px"><b id="lg-t">Você está longe do endereço do cliente.</b><p class="muted" style="margin:4px 0 8px">Diga o motivo para fazer o check-in aqui.</p><div class="opts" id="lg-mot"></div></div><div style="height:10px"></div><button class="btn ok" id="c-ok" disabled>Fazer check-in</button><p class="dica" id="c-dica">Tire a foto da fachada para liberar o check-in.</p></div>
       <div style="text-align:center"><button class="lk" id="nv-btn">Não consegui visitar</button></div><div id="nv-box" hidden class="card"><b>Por quê?</b><div class="opts" id="nv-mot"></div><div class="erro" id="nv-erro"></div></div>`;
   else if (v.status === "em_visita") acao = passos(v.status) + `<div class="aviso" style="margin-top:0">${ic("clock", 16)} <b>Em visita desde ${esc(hora(v.checkin_em))}</b></div>
     <div class="card" id="c-saida"><h3 style="font-size:1.15rem;margin-bottom:6px">Como foi?</h3><div class="opts col" id="r-res">${RES.map(([k, t, e]) => `<button class="opt" data-r="${k}"><span>${e}</span>${t}</button>`).join("")}</div>
@@ -691,13 +707,11 @@ function ligaCheckin(){
   $("f-btn").addEventListener("click", () => $("f-foto").click());
   $("f-foto").addEventListener("change", async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return; mostraErro("c-erro", "");
-    try { foto = await reduzFoto(f); const p = $("f-prev"); p.src = URL.createObjectURL(foto); p.hidden = false; semFoto = null; $("f-motivos").hidden = true; pronto(); }
+    try { foto = await reduzFoto(f); const p = $("f-prev"); p.src = URL.createObjectURL(foto); p.hidden = false; semFoto = null; $("cam-box").hidden = true; pronto(); }
     catch (er) { mostraErro("c-erro", er.message); }
   });
-  $("f-sem").addEventListener("click", () => { $("f-motivos").hidden = false; });
-  $("f-mot").innerHTML = ["Câmera não funciona", "Cliente não deixou", "Local fechado"].map(t => `<button class="opt" data-m="${esc(t)}">${t}</button>`).join("");
-  $("f-mot").querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { semFoto = b.dataset.m; foto = null; $("f-prev").hidden = true;
-    $("f-mot").querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); pronto(); }));
+  $("f-sem").addEventListener("click", () => { $("cam-box").hidden = false; $("cam-txt").focus(); });
+  $("cam-txt").addEventListener("input", e => { if (foto) return; const t = e.target.value.trim(); semFoto = t.length >= 15 ? "Câmera: " + t : null; pronto(); $("c-dica").textContent = "Tire a foto, ou explique o defeito da câmera com pelo menos 15 letras."; });
   $("c-ok").addEventListener("click", async () => {
     const b = $("c-ok"); b.disabled = true; mostraErro("c-erro", ""); b.textContent = "Buscando a localização…";
     try {
@@ -1243,7 +1257,7 @@ function blDesenha(){
   if (BL.aba === "apres") {
     f.innerHTML = topo + `<div class="apres"><p><b>Synthetic Comercial</b> é o aplicativo do vendedor de campo da Synthetic. Faz parte da Torre de Controle - Synthetic.</p>
       <h3>O que ele faz</h3><ul><li><b>Lê</b> as suas vendas e a sua carteira no sistema.</li><li><b>Junta</b> tudo: quem visitar, o que ele costuma comprar e o que oferecer a mais.</li><li><b>Cria</b> a sua rota, abre o Waze e guarda o relatório de cada visita.</li></ul>
-      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in ou, se não der, na saída.</li><li>O relatório que você conta no check-out.</li><li>As telas que você abre, onde toca e os erros que aparecem, para melhorar o app. Nunca o que você digita.</li></ul>
+      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in (obrigatória).</li><li>O relatório que você conta no check-out.</li><li>As telas que você abre, onde toca e os erros que aparecem, para melhorar o app. Nunca o que você digita.</li></ul>
       <p>Você vê tudo o que é registrado sobre você. A localização, as fotos e o registro de uso ficam guardados por 12 meses e depois são apagados.</p>
       <h3>Como usar no dia a dia</h3><ul><li>Hoje: a rota do dia, com o mínimo de 3 visitas.</li><li>Chegou: check-in com foto. Saiu: check-out com o relatório (pode falar).</li><li>Clientes e Vendas: a sua carteira, o histórico de cada cliente e as suas vendas.</li></ul>
       <h3>Versão nova toda segunda</h3><p>Toda segunda-feira sai uma versão nova, com melhorias. Se algo não funcionar e impedir o uso, escolha "Urgente" aqui no 💬: resolvemos em até 48 horas.</p></div>
