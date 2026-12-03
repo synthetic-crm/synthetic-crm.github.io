@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261203-084343">
+<meta name="crm-versao" content="20261203-101521">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -505,7 +505,7 @@
   <header>
     <div class="brand"><span class="wm">Torre de Controle</span><span class="brand-logo" title="Synthetic Lubrificantes Especiais"><img src="assets/logo-synthetic.png" alt="Synthetic Lubrificantes Especiais"></span><span class="hdr-title" id="hdr-title">Hoje</span><span class="info-ico" id="hdr-info" tabindex="0" title="Cada cliente numa linha do tempo: a faixa do funil comercial (antes do 1º pedido e na reativação) e a faixa de compras do Fácil123, mês a mês. Clique na faixa do funil para marcar/desmarcar uma etapa na data; clique no nome para abrir a ficha completa.">ⓘ</span></div>
     <form class="pq" id="pq-form" role="search" autocomplete="off" hidden><span class="pq-ico" aria-hidden="true">✨</span><input id="pq-in" type="search" maxlength="600" placeholder="Pergunte aqui: tire qualquer dúvida do sistema" aria-label="Pergunte aqui: tire qualquer dúvida do sistema"><button type="submit">Perguntar</button></form><button type="button" class="pq-mini" id="pq-mini" hidden aria-label="Pergunte aqui" title="Pergunte aqui: tire qualquer dúvida do sistema"><span aria-hidden="true">✨</span><span class="pq-mini-t"> Pergunte aqui</span></button>
-    <div class="who"><span id="hdr-sync" title="Os pedidos do ERP Fácil123 são sincronizados automaticamente três vezes por dia (7h30, 12h30 e 18h30) e de madrugada (somente leitura)">Fácil123 · …</span><span id="who-role" class="who-role" title="Seu perfil de acesso"></span><span id="who-email"></span><button id="btn-backup" title="Baixar uma cópia de todos os dados do CRM">⬇ Backup</button><button id="btn-logout">Sair</button></div>
+    <div class="who"><span id="hdr-sync" title="Os pedidos do ERP Fácil123 são sincronizados automaticamente três vezes por dia (7h30, 12h30 e 18h30), com os últimos 3 dias; estoque uma vez por semana (somente leitura)">Fácil123 · …</span><span id="who-role" class="who-role" title="Seu perfil de acesso"></span><span id="who-email"></span><button id="btn-backup" title="Baixar uma cópia de todos os dados do CRM">⬇ Backup</button><button id="btn-logout">Sair</button></div>
   </header>
 
   <nav id="rail">
@@ -2058,7 +2058,7 @@ async function boot(){
   eqBadgePedidos(); setInterval(()=>{ EQ.pedidos = null; eqBadgePedidos(); }, 5 * 60000);   // pedidos de acesso esperando o Administrador
 }
 // ---------- SINCRONIZAÇÃO COM O FÁCIL123 (status no cabeçalho e no botão 🔄 da barra lateral) ----------
-const SY_ATRASO_MIN = 570; // roda às 3h, 7h30, 12h30 e 18h30 (reduzido em 02/12 para não pesar no Fácil123); maior intervalo 8h30
+const SY_ATRASO_MIN = 810; // 7h30, 12h30 e 18h30, só 3 dias para trás (03/12, para pesar menos no Fácil123); completa no domingo às 3h; maior intervalo 13h
 const SY_JOBS = {
   sync_facil123_30min: 'Vendas e cadastros alterados · 7h30, 12h30 e 18h30',
   crm_sync_pessoas: 'Fichas do CRM a partir dos clientes · a cada 30 min',
@@ -2073,7 +2073,7 @@ function syEstado(st){
   if(!st.ultima_ok) return 'erro';
   return (Date.now()-new Date(st.ultima_ok).getTime()) > SY_ATRASO_MIN*60000 ? 'atrasada' : 'ok';
 }
-function syProxima(){ const a = new Date(); for(let k = 0; k < 2; k++) for(const [h, m] of [[3,0],[7,30],[12,30],[18,30]]){ const d = new Date(a); d.setDate(d.getDate() + k); d.setHours(h, m, 0, 0); if(d > a) return d; } return a; }
+function syProxima(){ const a = new Date(); for(let k = 0; k < 2; k++) for(const [h, m] of [[7,30],[12,30],[18,30]]){ const d = new Date(a); d.setDate(d.getDate() + k); d.setHours(h, m, 0, 0); if(d > a) return d; } return a; }
 async function loadSyncInfo(){
   const el = document.getElementById('hdr-sync'), dot = document.getElementById('sync-dot');
   try{
@@ -2100,7 +2100,7 @@ async function openSyncDialog(){
   const est = syEstado(st);
   const hero = {
     ok:       ['✅', 'Tudo funcionando', `Os dados do Fácil123 estão em dia. Última atualização ${syHa(st.ultima_ok)}.`],
-    atrasada: ['⏳', 'Sincronização atrasada', `A última atualização foi ${syHa(st.ultima_ok)}. O normal é três vezes por dia (7h30, 12h30 e 18h30) e de madrugada.`],
+    atrasada: ['⏳', 'Sincronização atrasada', `A última atualização foi ${syHa(st.ultima_ok)}. O normal é três vezes por dia (7h30, 12h30 e 18h30).`],
     erro:     ['⚠️', 'Sincronização com erro', 'A última tentativa falhou. Veja o motivo no histórico abaixo.'],
   }[est];
   const dd = st.dados || {};
@@ -2122,7 +2122,7 @@ async function openSyncDialog(){
       <div class="sy-hero ${est}"><div class="ic">${hero[0]}</div><div><h4>${hero[1]}</h4><div class="sub">${hero[2]}</div></div></div>
       <div class="sy-grid">
         <div class="sy-kpi"><div class="k">Última atualização</div><div class="v">${syDt(st.ultima_ok)}</div><div class="d">${syHa(st.ultima_ok)}</div></div>
-        <div class="sy-kpi"><div class="k">Próxima prevista</div><div class="v">${syProxima().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div><div class="d">3h, 7h30, 12h30 e 18h30</div></div>
+        <div class="sy-kpi"><div class="k">Próxima prevista</div><div class="v">${syProxima().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div><div class="d">7h30, 12h30 e 18h30</div></div>
         <div class="sy-kpi"><div class="k">Últimas 24h</div><div class="v">${st.execucoes_24h} execuções</div><div class="d">${st.falhas_24h ? `<span style="color:var(--red)">${st.falhas_24h} com erro</span>` : 'nenhuma falha'}</div></div>
         <div class="sy-kpi"><div class="k">Venda mais recente</div><div class="v">${syDt(dd.ultima_venda)}</div><div class="d">${syHa(dd.ultima_venda)}</div></div>
       </div>
@@ -7117,7 +7117,7 @@ function esDesenhar(){
         <td class="r ${r.saldo < 0 ? 'neg' : ''}">${fq(r.saldo)}</td><td class="r">${fq(r.q90)}</td><td class="r">${r.q90 ? fq(r.q90/90) : '—'}</td><td class="r">${r.f90 ? fmtMoney(r.f90) : '—'}</td>
         <td>${r.ultima_venda ? fmtDate(r.ultima_venda) : '—'}</td><td>${st(r)}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--ink-soft)">Nada nesta lista.</td></tr>'}</tbody></table></div>
     ${lista.length > 300 ? `<div class="hint">Mostrando 300 de ${fmtNum(lista.length)}. Use a busca ou exporte a lista completa.</div>` : ''}
-    <div class="hint">Saldos lidos do Fácil123 (depósito Principal, todos os lotes somados)${atual ? ' · atualizado em '+new Date(atual).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''} · a leitura se repete três vezes por dia (7h30, 12h30 e 18h30) e de madrugada.</div>`;
+    <div class="hint">Saldos lidos do Fácil123 (depósito Principal, todos os lotes somados)${atual ? ' · atualizado em '+new Date(atual).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''} · o estoque é relido uma vez por semana, no domingo de madrugada.</div>`;
 }
 document.getElementById('view-estoque').addEventListener('click', e=>{
   const ab = e.target.closest('[data-esaba]'); if(ab){ ES.aba = ab.dataset.esaba; esDesenhar(); return; }
