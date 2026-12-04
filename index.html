@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261203-154947">
+<meta name="crm-versao" content="20261204-114321">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13178,7 +13178,7 @@ async function avVisitas(box){
   if(error){ box.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
   const L = data || [], n = s=> L.filter(r=> r.status === s).length, feitas = L.filter(r=> r.minutos != null), med = feitas.length ? Math.round(feitas.reduce((t, r)=> t + Number(r.minutos), 0) / feitas.length) : null;
   const hh = d=> d ? new Date(d).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '—';
-  const RES = { pedido:'Fez pedido', cotacao:'Pediu cotação', retorno:'Voltar depois', sem_interesse:'Sem interesse', nao_atendeu:'Não atendeu' }, ST = { planejada:'a visitar', em_visita:'em visita', concluida:'feita', nao_visitada:'não visitada' };
+  const RES = { pedido:'Fez pedido', cotacao:'Pediu cotação', retorno:'Voltar depois', estoque:'Estoque cheio', sem_interesse:'Sem interesse', nao_atendeu:'Não atendeu' }, ST = { planejada:'a visitar', em_visita:'em visita', concluida:'feita', nao_visitada:'não visitada' };
   box.innerHTML = `<div class="tb-kpis"><div class="tb-kpi"><small>Visitas sugeridas</small><b>${L.length}</b><span>${new Set(L.map(r=> r.vendedor)).size} vendedores</span></div>
     <div class="tb-kpi rs-kpi-ok"><small>Feitas</small><b>${n('concluida')}</b><span>${med != null ? 'tempo médio de ' + med + ' min' : 'ainda sem check-out'}</span></div>
     <div class="tb-kpi"><small>Em visita agora</small><b>${n('em_visita')}</b><span>com check-in e sem check-out</span></div>
