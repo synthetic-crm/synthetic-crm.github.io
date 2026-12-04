@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261203-131146">
+<meta name="app-versao" content="20261204-114231">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -113,7 +113,7 @@
   .busca{ position:relative; } .busca .ic{ position:absolute; left:14px; top:15px; color:#8a9aa8; } .busca input{ padding-left:44px; border-radius:16px; box-shadow:var(--sh); border:0; }
   .chips{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none; } .chips::-webkit-scrollbar{ display:none; }
   .chp{ flex:none; border:1.5px solid #d6e0e8; background:#fff; border-radius:999px; min-height:42px; padding:6px 16px; font-weight:700; font-size:.92rem; color:#35485a; white-space:nowrap; }
-  #c-chips{ overflow-x:visible; gap:6px; } #c-chips .chp{ flex:1 1 auto; padding:6px 10px; font-size:.88rem; }
+  #c-chips{ overflow-x:visible; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; } #c-chips .chp{ padding:4px 6px; font-size:.84rem; white-space:normal; line-height:1.15; }
   .chp.on{ background:var(--brand); border-color:var(--brand); color:#fff; } .chp small{ opacity:.7; font-weight:600; }
   .erro{ background:#fdecec; color:#8f2a2a; border-radius:14px; padding:12px 14px; margin:12px 0; font-weight:600; display:none; } .erro.on{ display:block; }
   .aviso{ background:#fff4de; color:#6b4300; border-radius:14px; padding:12px 14px; margin:12px 0; }
@@ -218,6 +218,8 @@
   /* check-out compacto: resultado em duas colunas e atalho no topo durante a visita */
   .opts.col#r-res{ display:grid; grid-template-columns:1fr 1fr; gap:8px; } .opts.col#r-res .opt{ width:auto; min-width:0; margin:0; padding:10px 8px; gap:8px; justify-content:flex-start; text-align:left; line-height:1.2; }
   .opts.col#r-res .opt:last-child:nth-child(odd){ grid-column:1 / -1; }
+  #h-depois{ position:relative; border:2px solid var(--brand); } #h-depois h3{ font-size:1.05rem; margin:0 40px 10px 0; } #h-depois .btn + .btn{ margin-top:8px; }
+  #h-depois .x{ position:absolute; top:4px; right:4px; width:44px; height:44px; border:0; background:none; font-size:1.1rem; color:#5b6b78; }
   #v-fim{ margin:0 0 12px; } #c-saida{ scroll-margin-top:10px; }
   /* voltar quando, foto na saída e cliente parecido */
   #r-quando, #r-foto{ margin-top:12px; } #r-quando h3, #r-foto h3{ font-size:1.05rem; margin:0; }
@@ -476,7 +478,7 @@ async function boot(){
     try { await sb.auth.signOut({ scope:"local" }); } catch (e) {} return;
   }
   S.eu = data; S.interno = false;
-  try { const { data:au } = await sb.auth.getUser(); USOA.uid = au && au.user && au.user.id; usoApp("tela", "entrou", { largura:innerWidth, versao:(document.querySelector('meta[name="app-versao"]') || {}).content }); } catch (e) {}
+  try { const { data:au } = await sb.auth.getUser(); USOA.uid = au && au.user && au.user.id; usoApp("tela", "entrou", { largura:innerWidth, instalado:!!(matchMedia("(display-mode: standalone)").matches || navigator.standalone), versao:(document.querySelector('meta[name="app-versao"]') || {}).content }); } catch (e) {}
   // vendedor da equipe interna (vendas por telefone) trabalha na tela Hoje do sistema, não em visita de campo
   if (data.seller_id) { try { const { data: tp } = await sb.from("crm_vendedor_tipo").select("tipo").eq("seller_id", data.seller_id).maybeSingle(); S.interno = !!(tp && tp.tipo === "interno"); } catch (e) {} }
   if (!data.aceite) { tela("t-aceite"); return; }
@@ -616,8 +618,19 @@ document.addEventListener("visibilitychange", () => {
   else if (S.sel.status === "em_visita") toast("Antes de sair: conte como foi (falando ou escrevendo) e faça o check-out.");
 });
 
+// logo depois do check-out: a proposta (se pediu cotação) e os clientes que estão por perto
+function cartaoDepois(){
+  let box = $("h-depois"); const d = S.depois;
+  if (!d || soVer() || d.dia !== new Date().toLocaleDateString("sv-SE") || (S.rota || []).some(v => v.status === "em_visita")) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "h-depois"; box.className = "card"; const ref = $("h-erp") || $("h-lembra") || $("h-prox"); ref.parentNode.insertBefore(box, ref); }
+  box.innerHTML = `<button type="button" class="x" aria-label="Fechar">✕</button><h3>${d.cot ? esc(d.nome) + " pediu cotação" : "Visita em " + esc(d.nome) + " encerrada"}</h3>${d.cot ? '<button type="button" class="btn ok" data-dp="prop">🧾 Montar a proposta e mandar no WhatsApp</button>' : ""}<button type="button" class="btn suave" data-dp="perto">📍 Quem está perto de mim</button>`;
+  box.querySelector(".x").addEventListener("click", () => { S.depois = null; box.remove(); });
+  box.querySelector('[data-dp="perto"]').addEventListener("click", abrePerto);
+  const pr = box.querySelector('[data-dp="prop"]'); if (pr) pr.addEventListener("click", () => abrePedido(d.pid, d.nome, d.tel, d.contato, "t-hoje"));
+}
+
 function desenhaLista(){
-  botaoProsp(); lembreteVisita();
+  botaoProsp(); lembreteVisita(); cartaoDepois();
   const L = ordemRota(S.rota), total = L.length, feitas = L.filter(v => v.status === "concluida" || v.status === "nao_visitada").length, falta = total - feitas;
   if (!total) {
     $("h-prog").innerHTML = ""; $("h-prox").innerHTML = "";
@@ -683,7 +696,11 @@ function reduzFoto(file){   // JPEG de até 1280 px: foto leve para subir no 4G
 }
 
 /* ---------- VISITA ---------- */
-const RES = [["pedido", "Fez pedido", "🛒"], ["cotacao", "Pediu cotação", "📝"], ["retorno", "Voltar depois", "🔁"], ["sem_interesse", "Sem interesse", "🚫"], ["nao_atendeu", "Não atendeu", "📵"]];
+const RES = [["pedido", "Fez pedido", "🛒"], ["cotacao", "Pediu cotação", "📝"], ["retorno", "Voltar depois", "🔁"], ["estoque", "Estoque cheio", "📦"], ["sem_interesse", "Sem interesse", "🚫"], ["nao_atendeu", "Não atendeu", "📵"]];
+const VOLTA_EM = ["retorno", "cotacao", "estoque"];
+// dia útil mais próximo (para trás) de hoje + n dias: nunca passa das 3 semanas que a rota aceita
+function diaDaquiA(n){ const d = new Date(); d.setDate(d.getDate() + n); const feriado = x => ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"].includes(x.toLocaleDateString("sv-SE").slice(5));
+  while (d.getDay() === 0 || d.getDay() === 6 || feriado(d)) d.setDate(d.getDate() - 1); return d.toLocaleDateString("sv-SE"); }
 const MOT = ["Fechado", "Cliente ausente", "Fora do caminho", "Sem tempo hoje", "Outro motivo"];
 const tel = t => String(t || "").replace(/\D/g, "");
 const waLink = (w, txt) => `https://wa.me/${w.length <= 11 ? "55" + w : w}${txt ? "?text=" + encodeURIComponent(txt) : ""}`;
@@ -713,7 +730,7 @@ function pintaVisita(){
       <div style="text-align:center"><button class="lk" id="nv-btn">Não consegui visitar</button></div><div id="nv-box" hidden class="card"><b>Por quê?</b><div class="opts" id="nv-mot"></div><div class="erro" id="nv-erro"></div></div>`;
   else if (v.status === "em_visita") acao = passos(v.status) + `<div class="aviso" style="margin-top:0">${ic("clock", 16)} <b>Em visita desde ${esc(hora(v.checkin_em))}</b></div>
     <div class="card" id="c-saida"><h3 style="font-size:1.15rem;margin-bottom:6px">Como foi?</h3><div class="opts col" id="r-res">${RES.map(([k, t, e]) => `<button class="opt" data-r="${k}"><span>${e}</span>${t}</button>`).join("")}</div>
-      <div id="r-quando" hidden><h3>Voltar quando?</h3><div class="dd" id="r-dias"></div><p class="dica">A visita já entra na sua rota do dia escolhido.</p></div>
+      <div id="r-quando" hidden><h3>Voltar quando?</h3><div class="dd" id="r-dias"></div><p class="dica" id="r-dica-q">A visita já entra na sua rota do dia escolhido.</p></div>
       <div id="r-foto" hidden><h3>Faltou a foto no check-in</h3><p class="muted" style="margin:4px 0 8px">Saindo, tire a fachada de fora, da calçada. Não fotografe pessoas. Se não der, pode fazer o check-out sem ela.</p>
         <input type="file" id="s-file" accept="image/*" capture="environment" hidden><button class="btn suave" id="s-btn" type="button">📷 Tirar foto na saída</button><img id="s-prev" class="foto" alt="" hidden></div>
       <div class="relato"><h3 style="font-size:1.05rem;margin:14px 0 6px">Relatório da visita (obrigatório)</h3>
@@ -794,8 +811,31 @@ function ligaVoz(btn, area, dica, chave){
 function ligaCheckout(){
   const v = S.sel, chave = "obs:" + v.visita_id; let res = null, volta = null, fotoSaida = null;
   const hojeIso = new Date().toLocaleDateString("sv-SE"), amIso = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE");
-  $("r-dias").innerHTML = diasUteis(9).map(d => d.toLocaleDateString("sv-SE")).filter(x => x > hojeIso).map(x => `<button type="button" data-q="${x}">${x === amIso ? "Amanhã" : ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date(x + "T12:00:00").getDay()] + " " + dmx(x)}</button>`).join("") + `<button type="button" data-q="">Sem data</button>`;
-  $("r-dias").querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => { volta = b.dataset.q || null; $("r-dias").querySelectorAll("button").forEach(x => x.classList.toggle("ok", x === b)); }));
+  let sugerido = null, escolheu = false;
+  const nomeDia = x => x === amIso ? "Amanhã" : ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date(x + "T12:00:00").getDay()] + " " + dmx(x);
+  const pintaDias = () => {
+    const L = diasUteis(9).map(d => d.toLocaleDateString("sv-SE")).filter(x => x > hojeIso);
+    if (sugerido && !L.includes(sugerido)) L.push(sugerido);
+    $("r-dias").innerHTML = L.map(x => `<button type="button" data-q="${x}">${nomeDia(x)}</button>`).join("") + `<button type="button" data-q="">Sem data</button>`;
+    $("r-dias").querySelectorAll("[data-q]").forEach(b => { b.classList.toggle("ok", volta !== null ? b.dataset.q === volta : escolheu && b.dataset.q === "");
+      b.addEventListener("click", () => { escolheu = true; volta = b.dataset.q || null; $("r-dias").querySelectorAll("button").forEach(x => x.classList.toggle("ok", x === b)); }); });
+  };
+  // estoque cheio: já deixa marcado um dia para voltar, pelo ritmo de compra do cliente (a pessoa pode trocar)
+  const carteira = (S.cart && S.cartDe === (S.seller || "eu")) ? Promise.resolve(S.cart) : Promise.resolve(sb.rpc("app_carteira", { p_seller:S.seller })).then(r => r.data || [], () => []);
+  const sugere = c => {
+    if (res !== "estoque" || !$("r-dias")) return;
+    const ciclo = c && c.ciclo_medio_dias, falta = ciclo && c.dias_sem_comprar != null ? ciclo - c.dias_sem_comprar : 0;
+    sugerido = diaDaquiA(Math.min(21, Math.max(7, ciclo ? (falta > 0 ? falta : ciclo) : 14)));
+    if (!escolheu) volta = sugerido;
+    pintaDias();
+    $("r-dica-q").textContent = "Estoque cheio: sugeri voltar em " + dmx(sugerido) + (ciclo ? " (ele compra a cada " + ciclo + " dias)" : "") + ". Pode trocar o dia.";
+  };
+  const trocouResultado = () => {
+    if (!escolheu) volta = null;
+    sugerido = null; pintaDias(); $("r-dica-q").textContent = "A visita já entra na sua rota do dia escolhido.";
+    if (res === "estoque") { sugere(null); carteira.then(L => { const c = L.find(x => x.pessoa_id === v.pessoa_id); if (c) sugere(c); }); }
+  };
+  pintaDias();
   sb.rpc("app_falta_foto", { p_visita:v.visita_id }).then(({ data }) => { const e = $("r-foto"); if (e && data === true) e.hidden = false; });
   $("s-btn").addEventListener("click", () => $("s-file").click());
   $("s-file").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -804,7 +844,7 @@ function ligaCheckout(){
   const libera = () => { const ok = !!res && $("r-obs").value.trim().length >= 10; $("o-ok").disabled = !ok; $("o-dica").hidden = ok; $("o-dica").textContent = !res ? "Escolha como foi e conte o que rolou (falando ou escrevendo) para liberar." : "Conte o que rolou na visita (falando ou escrevendo) para liberar."; };
   $("r-obs").addEventListener("input", e => { try { localStorage.setItem(chave, e.target.value); } catch (er) {} libera(); });
   ligaVoz($("r-voz"), $("r-obs"), $("r-voz-d"), chave);
-  $("r-res").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { res = b.dataset.r; $("r-res").querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); $("r-quando").hidden = !(res === "retorno" || res === "cotacao"); libera(); }));
+  $("r-res").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { res = b.dataset.r; $("r-res").querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); $("r-quando").hidden = !VOLTA_EM.includes(res); trocouResultado(); libera(); }));
   $("o-ok").addEventListener("click", async () => {
     const b = $("o-ok"); b.disabled = true; mostraErro("o-erro", ""); b.textContent = "Registrando…";
     let p = null; try { p = await posicao(); } catch (e) {}   // se não der a localização no check-out, o check-out vale mesmo assim
@@ -818,10 +858,11 @@ function ligaCheckout(){
     try { localStorage.removeItem(chave); } catch (e) {}
     Object.assign(v, { status:"concluida", checkout_em:new Date().toISOString(), resultado:res, observacao:$("r-obs").value });
     let aviso = "Visita encerrada. Boa!";
-    if (volta && (res === "retorno" || res === "cotacao")) { const { error: re } = await sb.rpc("app_adicionar_visita", { p_pessoa:v.pessoa_id, p_dia:volta });
+    if (volta && VOLTA_EM.includes(res)) { const { error: re } = await sb.rpc("app_adicionar_visita", { p_pessoa:v.pessoa_id, p_dia:volta });
       aviso = re ? "Visita encerrada, mas não consegui marcar o retorno: " + amigavel(re) : "Visita encerrada. Retorno marcado para " + dmx(volta) + "."; if (!re) S.sem = null; }
     if (fotoFalhou) aviso += " A foto não subiu.";
-    toast(aviso); tela("t-hoje"); desenhaLista();
+    S.depois = { pid:v.pessoa_id, nome:v.nome, tel:v.telefone, contato:v.contato, cot:res === "cotacao", dia:new Date().toLocaleDateString("sv-SE") };
+    toast(aviso); tela("t-hoje"); desenhaLista(); window.scrollTo(0, 0);
   });
 }
 
@@ -895,7 +936,26 @@ function semGestao(corpoId, extra){ if (S.eu.gestao && !S.eu.seller_id && !S.sel
 function abreCarteira(){
   tela("t-carteira");
   if (semGestao("c-lista", "c-chips")) return;
-  if (!S.cart || S.cartDe !== (S.seller || "eu")) carregaCarteira(); else desenhaCarteira();
+  if (!S.cart || S.cartDe !== (S.seller || "eu")) carregaCarteira(); else if (S.filtro === "perto") filtraPerto(); else desenhaCarteira();
+}
+/* ---------- PERTO DE MIM: a carteira em ordem de distância de onde a pessoa está ---------- */
+async function carregaPontos(){
+  const quem = S.seller || "eu"; if (S.pontos && S.pontosDe === quem) return;
+  const { data, error } = await sb.rpc("app_carteira_pontos", { p_seller:S.seller });
+  if (error) throw error;
+  S.pontos = {}; (data || []).forEach(x => { S.pontos[x.pessoa_id] = x; }); S.pontosDe = quem;
+}
+let PERTO_VEZ = 0;
+async function filtraPerto(){
+  const vez = ++PERTO_VEZ; S.filtro = "perto"; S.pertoPos = null; $("c-busca").value = ""; mostraErro("c-erro", ""); desenhaCarteira();
+  try { const p = await posicao(); await carregaPontos(); if (vez !== PERTO_VEZ) return; S.pertoPos = p; if (S.filtro === "perto") desenhaCarteira(); }
+  catch (e) { if (vez !== PERTO_VEZ || S.filtro !== "perto") return; S.filtro = "todos"; desenhaCarteira(); mostraErro("c-erro", "Não consegui saber onde você está. Ligue a localização e toque em 📍 Perto de novo."); }
+}
+async function abrePerto(){
+  tela("t-carteira");
+  if (semGestao("c-lista", "c-chips")) return;
+  if (!S.cart || S.cartDe !== (S.seller || "eu")) await carregaCarteira();
+  if (S.cart && S.cartDe === (S.seller || "eu")) filtraPerto();
 }
 async function carregaCarteira(){
   mostraErro("c-erro", ""); $("c-lista").innerHTML = skel(4);
@@ -906,18 +966,23 @@ async function carregaCarteira(){
 function desenhaCarteira(){
   const L = S.cart || [], n = g => L.filter(c => c.grupo === g).length, q = $("c-busca").value.trim().toLowerCase();
   $("c-sub").textContent = L.length + " clientes na carteira";
-  const chips = [["agora", "Comprar agora"], ["m30", "30 a 60 dias"], ["encolhendo", "Encolhendo"], ["parado", "Parados"], ["todos", "Todos"]];
+  const chips = [["perto", "📍 Perto"], ["agora", "Comprar agora"], ["m30", "30 a 60 dias"], ["encolhendo", "Encolhendo"], ["parado", "Parados"], ["todos", "Todos"]];
   const m30 = c => c.dias_sem_comprar >= 30 && c.dias_sem_comprar <= 60;
-  $("c-chips").innerHTML = chips.map(([k, t]) => `<button class="chp ${S.filtro === k && !q ? "on" : ""}" data-f="${k}">${t} <small>${k === "todos" ? L.length : k === "m30" ? L.filter(m30).length : n(k)}</small></button>`).join("");
-  $("c-chips").querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { S.filtro = b.dataset.f; $("c-busca").value = ""; desenhaCarteira(); }));
+  $("c-chips").innerHTML = chips.map(([k, t]) => `<button class="chp ${S.filtro === k && !q ? "on" : ""}" data-f="${k}">${t} <small>${k === "perto" ? "" : k === "todos" ? L.length : k === "m30" ? L.filter(m30).length : n(k)}</small></button>`).join("");
+  $("c-chips").querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { if (b.dataset.f === "perto") return filtraPerto(); S.filtro = b.dataset.f; $("c-busca").value = ""; desenhaCarteira(); }));
   const digitos = q.replace(/\D/g, "");
-  const V = q ? L.filter(c => (c.nome || "").toLowerCase().includes(q) || (c.cidade || "").toLowerCase().includes(q) || (c.contato || "").toLowerCase().includes(q) || (digitos.length >= 3 && String(c.telefone || "").replace(/\D/g, "").includes(digitos)))
+  const perto = !q && S.filtro === "perto";
+  if (perto && !S.pertoPos) { $("c-lista").innerHTML = '<p class="muted">Vendo onde você está…</p>' + skel(3); return; }
+  const km = c => distKm(S.pertoPos, S.pontos[c.pessoa_id]);
+  const kmTxt = c => (S.pontos[c.pessoa_id].exato ? "" : "≈ ") + km(c).toFixed(1).replace(".", ",") + " km";
+  const feitaHoje = c => (S.rota || []).some(v => v.pessoa_id === c.pessoa_id && v.status === "concluida");
+  const V = perto ? L.filter(c => S.pontos[c.pessoa_id]).sort((a, b) => km(a) - km(b)) : q ? L.filter(c => (c.nome || "").toLowerCase().includes(q) || (c.cidade || "").toLowerCase().includes(q) || (c.contato || "").toLowerCase().includes(q) || (digitos.length >= 3 && String(c.telefone || "").replace(/\D/g, "").includes(digitos)))
                 : S.filtro === "todos" ? L : S.filtro === "m30" ? L.filter(m30).sort((a, b) => (b.valor_mensal || 0) - (a.valor_mensal || 0)) : L.filter(c => c.grupo === S.filtro);
   $("c-lista").innerHTML = V.map(c => {
     const g = GRP[c.grupo] || ["", ""];
-    return `<button class="item" data-c="${esc(c.pessoa_id)}" style="margin-bottom:10px">${av(c.nome)}<div class="grow"><b>${esc(c.nome)}</b><div class="s">${esc([c.cidade, c.uf].filter(Boolean).join(" · ") || "Sem cidade")}${c.dias_sem_comprar != null ? " · há " + c.dias_sem_comprar + " dias" : ""}</div><div class="t">${pill(g[0], g[1])}${c.ciclo_medio_dias ? pill("compra a cada " + c.ciclo_medio_dias + " dias") : ""}</div></div>
+    return `<button class="item" data-c="${esc(c.pessoa_id)}" style="margin-bottom:10px">${av(c.nome)}<div class="grow"><b>${esc(c.nome)}</b><div class="s">${perto ? "<strong>" + kmTxt(c) + "</strong> · " : ""}${esc([c.cidade, c.uf].filter(Boolean).join(" · ") || "Sem cidade")}${c.dias_sem_comprar != null ? " · há " + c.dias_sem_comprar + " dias" : ""}</div><div class="t">${feitaHoje(c) ? pill("visitado hoje", "ok") : ""}${pill(g[0], g[1])}${c.ciclo_medio_dias ? pill("compra a cada " + c.ciclo_medio_dias + " dias") : ""}</div></div>
       <div style="text-align:right"><b class="num" style="font-size:1.05rem">${c.valor_mensal ? real2(c.valor_mensal).replace(",00", "") : ""}</b><div class="s" style="font-size:.75rem">${c.valor_mensal ? "por mês" : ""}</div></div></button>`; }).join("")
-    || vazio("Nenhum cliente aqui", q ? "Nada encontrado para essa busca." : "Essa seleção está vazia.");
+    + (perto && V.length < L.length ? `<p class="dica">${L.length - V.length} sem ponto no mapa não aparecem aqui. Estão em Todos.</p>` : "") || vazio("Nenhum cliente aqui", q ? "Nada encontrado para essa busca." : "Essa seleção está vazia.");
   $("c-lista").querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => abreCliente(b.dataset.c)));
 }
 $("c-busca").addEventListener("input", () => { clearTimeout(S.tb); S.tb = setTimeout(desenhaCarteira, 200); });
