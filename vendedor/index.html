@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261207-093846">
+<meta name="app-versao" content="20261207-120754">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -963,8 +963,10 @@ async function carregaCarteira(){
   if (error) { $("c-lista").innerHTML = ""; mostraErro("c-erro", amigavel(error)); return; }
   S.cart = data || []; S.cartDe = S.seller || "eu"; S.filtro = S.cart.some(c => c.grupo === "agora") ? "agora" : "todos"; desenhaCarteira();
 }
+// busca sem diferenciar acento nem maiúscula ("peças" acha "PECAS")
+const semAcento = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 function desenhaCarteira(){
-  const L = S.cart || [], n = g => L.filter(c => c.grupo === g).length, q = $("c-busca").value.trim().toLowerCase();
+  const L = S.cart || [], n = g => L.filter(c => c.grupo === g).length, q = semAcento($("c-busca").value.trim());
   $("c-sub").textContent = L.length + " clientes na carteira";
   const chips = [["perto", "📍 Perto"], ["agora", "Comprar agora"], ["m30", "30 a 60 dias"], ["encolhendo", "Encolhendo"], ["parado", "Parados"], ["todos", "Todos"]];
   const m30 = c => c.dias_sem_comprar >= 30 && c.dias_sem_comprar <= 60;
@@ -976,11 +978,11 @@ function desenhaCarteira(){
   const km = c => distKm(S.pertoPos, S.pontos[c.pessoa_id]);
   const kmTxt = c => (S.pontos[c.pessoa_id].exato ? "" : "≈ ") + km(c).toFixed(1).replace(".", ",") + " km";
   const feitaHoje = c => (S.rota || []).some(v => v.pessoa_id === c.pessoa_id && v.status === "concluida");
-  const V = perto ? L.filter(c => S.pontos[c.pessoa_id]).sort((a, b) => km(a) - km(b)) : q ? L.filter(c => (c.nome || "").toLowerCase().includes(q) || (c.cidade || "").toLowerCase().includes(q) || (c.contato || "").toLowerCase().includes(q) || (digitos.length >= 3 && String(c.telefone || "").replace(/\D/g, "").includes(digitos)))
+  const V = perto ? L.filter(c => S.pontos[c.pessoa_id]).sort((a, b) => km(a) - km(b)) : q ? L.filter(c => [c.nome, c.razao_social, c.cidade, c.contato].some(x => semAcento(x).includes(q)) || (digitos.length >= 3 && String(c.telefone || "").replace(/\D/g, "").includes(digitos)))
                 : S.filtro === "todos" ? L : S.filtro === "m30" ? L.filter(m30).sort((a, b) => (b.valor_mensal || 0) - (a.valor_mensal || 0)) : L.filter(c => c.grupo === S.filtro);
   $("c-lista").innerHTML = V.map(c => {
     const g = GRP[c.grupo] || ["", ""];
-    return `<button class="item" data-c="${esc(c.pessoa_id)}" style="margin-bottom:10px">${av(c.nome)}<div class="grow"><b>${esc(c.nome)}</b><div class="s">${perto ? "<strong>" + kmTxt(c) + "</strong> · " : ""}${esc([c.cidade, c.uf].filter(Boolean).join(" · ") || "Sem cidade")}${c.dias_sem_comprar != null ? " · há " + c.dias_sem_comprar + " dias" : ""}</div><div class="t">${feitaHoje(c) ? pill("visitado hoje", "ok") : ""}${pill(g[0], g[1])}${c.ciclo_medio_dias ? pill("compra a cada " + c.ciclo_medio_dias + " dias") : ""}</div></div>
+    return `<button class="item" data-c="${esc(c.pessoa_id)}" style="margin-bottom:10px">${av(c.nome)}<div class="grow"><b>${esc(c.nome)}</b>${q && !semAcento(c.nome).includes(q) && semAcento(c.razao_social).includes(q) ? `<div class="s">${esc(c.razao_social)}</div>` : ""}<div class="s">${perto ? "<strong>" + kmTxt(c) + "</strong> · " : ""}${esc([c.cidade, c.uf].filter(Boolean).join(" · ") || "Sem cidade")}${c.dias_sem_comprar != null ? " · há " + c.dias_sem_comprar + " dias" : ""}</div><div class="t">${feitaHoje(c) ? pill("visitado hoje", "ok") : ""}${pill(g[0], g[1])}${c.ciclo_medio_dias ? pill("compra a cada " + c.ciclo_medio_dias + " dias") : ""}</div></div>
       <div style="text-align:right"><b class="num" style="font-size:1.05rem">${c.valor_mensal ? real2(c.valor_mensal).replace(",00", "") : ""}</b><div class="s" style="font-size:.75rem">${c.valor_mensal ? "por mês" : ""}</div></div></button>`; }).join("")
     + (perto && V.length < L.length ? `<p class="dica">${L.length - V.length} sem ponto no mapa não aparecem aqui. Estão em Todos.</p>` : "") || vazio("Nenhum cliente aqui", q ? "Nada encontrado para essa busca." : "Essa seleção está vazia.");
   $("c-lista").querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => abreCliente(b.dataset.c)));
