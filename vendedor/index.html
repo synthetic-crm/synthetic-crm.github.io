@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261204-114231">
+<meta name="app-versao" content="20261207-093846">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -442,7 +442,7 @@ $("tabbar").innerHTML = [["t-semana", "cal", "Semana"], ["t-hoje", "pin", "Hoje"
   .map(([id, i, t]) => `<button data-tab="${id}"><span class="pl">${ic(i, 24)}</span>${t}</button>`).join("");
 ["h-atualiza", "sm-atualiza", "vd-atualiza", "c-atualiza"].forEach(i => { $(i).innerHTML = ic("refresh", 22); });
 $("v-volta").innerHTML = ic("back", 24, 2.2); $("pd-volta").innerHTML = ic("back", 24, 2.2); $("c-lupa").innerHTML = ic("search", 20);
-$("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Obrigatória no check-in. Não fotografe pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."], ["list", "As telas que você abre, onde toca e os erros que aparecem", "Nunca o que você digita. Serve para ver onde o app trava e melhorar."]]
+$("a-lista").innerHTML = [["pin", "Sua localização só no check-in e no check-out", "O app não acompanha você o tempo todo."], ["cam", "A foto da fachada do cliente", "Só a fachada, do lado de fora. Nunca dentro da loja nem pessoas."], ["list", "O que você escrever sobre a visita", "E como ela foi. Não escreva dado pessoal do cliente que não seja necessário."], ["list", "As telas que você abre, onde toca e os erros que aparecem", "Nunca o que você digita. Serve para ver onde o app trava e melhorar."]]
   .map(([i, t, d]) => `<li><i>${ic(i, 20)}</i><span><b>${t}</b><br><span class="muted">${d}</span></span></li>`).join("");
 
 /* ---------- entrar ---------- */
@@ -605,7 +605,7 @@ function lembreteVisita(){
   }
   box.innerHTML = aberta
     ? `<h3 style="font-size:1.1rem;margin:0">Falta fechar a visita em ${esc(aberta.nome)}</h3><p style="margin:8px 0 12px">Antes de ir embora, conte como foi (🎙 falando ou escrevendo) e faça o check-out.</p><button class="btn ok" type="button" data-lb="${esc(aberta.visita_id)}">Contar como foi e fazer check-out</button>`
-    : `<h3 style="font-size:1.1rem;margin:0">Em cada cliente, registre a visita</h3><ol><li>Chegou: abra o cliente e faça o <b>check-in</b>.</li><li>Tire a <b>foto da fachada</b>.</li><li>Na saída: <b>fale (🎙) ou escreva</b> como foi e faça o check-out.</li></ol><p class="muted" style="margin:0 0 10px">${com ? com + (com === 1 ? " visita registrada hoje." : " visitas registradas hoje.") : "Nenhum check-in registrado hoje ainda."}</p><button class="btn ok" type="button" data-lb="${esc(prox.visita_id)}">Cheguei em ${esc(prox.nome)}</button><p class="dica">Está em outro cliente? Toque nele na lista abaixo.</p>`;
+    : `<h3 style="font-size:1.1rem;margin:0">Em cada cliente, registre a visita</h3><ol><li>Chegou: abra o cliente e faça o <b>check-in</b>.</li><li>Tire a <b>foto só da fachada</b>, do lado de fora, antes de entrar.</li><li>Na saída: <b>fale (🎙) ou escreva</b> como foi e faça o check-out.</li></ol><p class="muted" style="margin:0 0 10px">${com ? com + (com === 1 ? " visita registrada hoje." : " visitas registradas hoje.") : "Nenhum check-in registrado hoje ainda."}</p><button class="btn ok" type="button" data-lb="${esc(prox.visita_id)}">Cheguei em ${esc(prox.nome)}</button><p class="dica">Está em outro cliente? Toque nele na lista abaixo.</p>`;
   box.querySelector("[data-lb]").addEventListener("click", e => abreVisita(e.currentTarget.dataset.lb));
 }
 // voltou para o app (depois do Waze, do telefone…) com a visita aberta na tela: lembra o próximo passo
@@ -614,7 +614,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") { SAIU_EM = Date.now(); return; }
   mostraAvisos(); if (!S.erpEm || Date.now() - S.erpEm > 300000) carregaErp();
   if (!SAIU_EM || Date.now() - SAIU_EM < 60000 || !S.sel || !S.eu || soVer() || !$("t-visita").classList.contains("on")) return;
-  if (S.sel.status === "planejada") toast("Chegou no cliente? Faça o check-in e tire a foto da fachada.");
+  if (S.sel.status === "planejada") toast("Chegou? Antes de entrar, faça o check-in com a foto da fachada.");
   else if (S.sel.status === "em_visita") toast("Antes de sair: conte como foi (falando ou escrevendo) e faça o check-out.");
 });
 
@@ -722,11 +722,11 @@ function pintaVisita(){
   let acao = "";
   if (ver) acao = `<div class="aviso">Você está só acompanhando. Quem faz o check-in e o check-out é o vendedor.</div>`;
   else if (v.status === "planejada") acao = passos(v.status) + `<div class="card"><h3 style="font-size:1.15rem">Chegou? Faça o check-in</h3>
-      <p class="muted" style="margin:6px 0 0"><b>A foto da fachada é obrigatória.</b> Tire da calçada, mostrando a fachada ou o número do comércio. Não precisa pedir ao cliente e não fotografe pessoas.</p>
+      <p class="muted" style="margin:6px 0 0"><b>Só a fachada, do lado de fora.</b> Tire da calçada, antes de entrar. <b>Não fotografe dentro da loja</b> nem pessoas.</p>
       <input type="file" id="f-foto" accept="image/*" capture="environment" hidden>
       <button class="btn suave" id="f-btn" style="margin-top:12px">${ic("cam", 22)} Tirar foto da fachada</button><img id="f-prev" class="foto" alt="" hidden>
       <button class="lk" id="f-sem" style="margin-top:4px">A câmera do celular não funcionou</button><div id="cam-box" hidden><textarea id="cam-txt" class="pr-i" maxlength="180" rows="3" placeholder="Explique o que aconteceu com a câmera (a gestão vai ler)"></textarea></div>
-      <div class="erro" id="c-erro"></div><div id="lg-box" hidden class="card" style="border:2px solid #e0a100;margin-top:10px"><b id="lg-t">Você está longe do endereço do cliente.</b><p class="muted" style="margin:4px 0 8px">Diga o motivo para fazer o check-in aqui.</p><div class="opts" id="lg-mot"></div></div><div style="height:10px"></div><button class="btn ok" id="c-ok" disabled>Fazer check-in</button><p class="dica" id="c-dica">Tire a foto da fachada para liberar o check-in.</p></div>
+      <div class="erro" id="c-erro"></div><div id="lg-box" hidden class="card" style="border:2px solid #e0a100;margin-top:10px"><b id="lg-t">Você está longe do endereço do cliente.</b><p class="muted" style="margin:4px 0 8px">Diga o motivo para fazer o check-in aqui.</p><div class="opts" id="lg-mot"></div></div><div style="height:10px"></div><button class="btn ok" id="c-ok" disabled>Fazer check-in</button><p class="dica" id="c-dica">Foto só da fachada (de fora) para liberar o check-in.</p></div>
       <div style="text-align:center"><button class="lk" id="nv-btn">Não consegui visitar</button></div><div id="nv-box" hidden class="card"><b>Por quê?</b><div class="opts" id="nv-mot"></div><div class="erro" id="nv-erro"></div></div>`;
   else if (v.status === "em_visita") acao = passos(v.status) + `<div class="aviso" style="margin-top:0">${ic("clock", 16)} <b>Em visita desde ${esc(hora(v.checkin_em))}</b></div>
     <div class="card" id="c-saida"><h3 style="font-size:1.15rem;margin-bottom:6px">Como foi?</h3><div class="opts col" id="r-res">${RES.map(([k, t, e]) => `<button class="opt" data-r="${k}"><span>${e}</span>${t}</button>`).join("")}</div>
@@ -1354,7 +1354,7 @@ function blDesenha(){
   if (BL.aba === "apres") {
     f.innerHTML = topo + `<div class="apres"><p><b>Synthetic Comercial</b> é o aplicativo do vendedor de campo da Synthetic. Faz parte da Torre de Controle - Synthetic.</p>
       <h3>O que ele faz</h3><ul><li><b>Lê</b> as suas vendas e a sua carteira no sistema.</li><li><b>Junta</b> tudo: quem visitar, o que ele costuma comprar e o que oferecer a mais.</li><li><b>Cria</b> a sua rota, abre o Waze e guarda o relatório de cada visita.</li></ul>
-      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in (obrigatória).</li><li>O relatório que você conta no check-out.</li><li>As telas que você abre, onde toca e os erros que aparecem, para melhorar o app. Nunca o que você digita.</li></ul>
+      <h3>O que é registrado</h3><ul><li>Sua localização <b>só no check-in e no check-out</b> de cada visita. O app não acompanha você o dia todo.</li><li>A foto da fachada no check-in (obrigatória): só do lado de fora, nunca dentro da loja.</li><li>O relatório que você conta no check-out.</li><li>As telas que você abre, onde toca e os erros que aparecem, para melhorar o app. Nunca o que você digita.</li></ul>
       <p>Você vê tudo o que é registrado sobre você. A localização, as fotos e o registro de uso ficam guardados por 12 meses e depois são apagados.</p>
       <h3>Como usar no dia a dia</h3><ul><li>Hoje: a rota do dia, com o mínimo de 3 visitas.</li><li>Chegou: check-in com foto. Saiu: check-out com o relatório (pode falar).</li><li>Clientes e Vendas: a sua carteira, o histórico de cada cliente e as suas vendas.</li></ul>
       <h3>Versão nova toda segunda</h3><p>Toda segunda-feira sai uma versão nova, com melhorias. Se algo não funcionar e impedir o uso, escolha "Urgente" aqui no 💬: resolvemos em até 48 horas.</p></div>
