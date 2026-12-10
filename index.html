@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-102815">
+<meta name="crm-versao" content="20261210-113738">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -535,6 +535,7 @@
     <button data-perfis="gerente,master,vendedor,supervisor" class="nav-btn nav-membro" data-view="appvendedor" data-grupo="clientes" title="App do vendedor para o celular: rota do dia, check-in e check-out com foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg><span>App do vendedor</span></button>
 
     <button data-perfis="gerente,master" class="nav-btn" data-view="financeiro" title="Financeiro: quanto os clientes devem em atraso, quanto foi dando baixa mês a mês e o rating de pagamento de cada cliente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line><line x1="6" y1="15" x2="10" y2="15"></line></svg><span>Financeiro</span></button>
+    <button data-perfis="master" class="nav-btn nav-membro" data-view="sexta" data-grupo="especialista" title="Fechamento de sexta: o planejado e o feito de cada vendedor, e a liberação da semana que vem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg><span>Sexta</span></button>
     <button data-perfis="master" class="nav-btn nav-membro" data-view="especialista" data-grupo="especialista" title="Especialista comercial: a estratégia da semana de cada vendedor (segunda), a revisão (quarta) e o fechamento (sexta)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path><path d="M18 3l1.5 1.5L22 2"></path></svg><span>Especialista</span></button>
     <button data-perfis="master" class="nav-btn" data-view="entregas" title="Entregas: o calendário das melhorias (o que já saiu para o time e o que sai em cada segunda)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><polyline points="9 16 11 18 15 14"></polyline></svg><span>Entregas</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn" data-view="sugestoes" title="Sugestões: ideias, problemas e dúvidas sobre o sistema, e o que foi feito com cada uma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg><span>Sugestões</span></button>
@@ -570,6 +571,7 @@
     <div id="view-rota" class="view"><div class="tb" id="ro"></div></div>
     <div id="view-leadscada" class="view"><div class="tb" id="lc"></div></div>
     <div id="view-interno" class="view"><div class="tb" id="ti"></div></div>
+    <div id="view-sexta" class="view"><div class="tb" id="sx"></div></div>
     <div id="view-appvendedor" class="view"><div class="tb" id="av"></div></div>
     <div id="view-plano27" class="view"><div class="tb" id="p27"></div></div>
     <div id="view-entregas" class="view"><div class="tb" id="en"></div></div>
@@ -4030,6 +4032,7 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
     if(v === 'rota') renderRota();
     if(v === 'leadscada') renderLeadsCada();
     if(v === 'interno') renderInterno();
+    if(v === 'sexta') renderSexta();
     if(v === 'appvendedor') renderAppVendedor();
     if(v === 'entregas') renderEntregas();
     if(v === 'anprod') renderAnaliseProdutos();
@@ -4107,7 +4110,7 @@ const ehGestao = ()=> ['admin','master','gerente','analista'].includes(perfilEfe
 // Sistema zerado (27/10/2026): o menu mostra só o que já foi reconstruído. As telas antigas continuam no código;
 // para trazer uma de volta, inclua a view aqui. MENU_ZERADO = false devolve o menu inteiro.
 const MENU_ZERADO = true;
-const MENU_ATIVO = { sobre:'*', interno:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
+const MENU_ATIVO = { sobre:'*', sexta:'admin', interno:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
 // ---- Calendário de entregas (05/11/2026, regra do negócio: uma entrega por semana, na sexta) ----
 // Cada melhoria pronta tem uma chave em crm_liberacoes com a data de liberação. Até a data, só o Administrador vê (com borda roxa e 🔒);
 // no dia, aparece sozinha para o time e a faixa de versão nova avisa quem estiver com a aba aberta. Correção de erro nunca espera.
@@ -4120,7 +4123,7 @@ const libRot = k=> { const d = LIB.datas[k]; return d ? 'sai ' + d.slice(8, 10) 
 const svC = k=> libSoVoce(k) ? ' so-voce' : '';
 const svD = k=> libSoVoce(k) ? ` data-sv="${libRot(k)}" title="Só você vê: ${libRot(k)} para o time (tela Entregas)"` : '';
 const LIB_VIEW = { interno:['time-interno'], analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
-const SO_ADMIN_VIEW = { adm123:1, marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
+const SO_ADMIN_VIEW = { sexta:1, adm123:1, marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
 const libPend = data=> new Set((data || []).map(x=> typeof x === 'string' ? x : Object.values(x)[0]));
 async function libCarrega(){
   try{ const { data, error } = await sb.rpc('crm_liberacoes_pendentes'); if(error) throw error; LIB.pend = libPend(data); }
@@ -4164,7 +4167,7 @@ function menuLiberado(view, p){
 // o financeiro entra no Financeiro; o vendedor, na própria carteira. Telas irmãs viram abas de um botão só (as telas não mudam).
 const NAV_GRUPOS = {
   vendas:{ t:'Vendas', m:[['resumo', 'Vendas do mês'], ['analitico', 'Analítico']] },
-  especialista:{ t:'Central comercial', m:[['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['adm123', 'Lançar no 123'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
+  especialista:{ t:'Central comercial', m:[['sexta', 'Fechamento de sexta'], ['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['adm123', 'Lançar no 123'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
   clientes:{ t:'Clientes', m:[['operacao', 'Carteira (linha do tempo)'], ['parados', 'Parados há mais de 90 dias'], ['rota', 'Rotas da semana'], ['interno', 'Time interno'], ['leadscada', 'Leads do evento CADA']] },
   vendedores:{ t:'Vendedores', m:[['tabmedia', 'Tabela média'], ['prazo', 'Prazo médio'], ['comissoes', 'Comissões']] },
   produtos:{ t:'Produtos', m:[['tabelas', 'Tabelas de preço'], ['catalogo', 'Catálogo e promoções']] } };
@@ -9647,7 +9650,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState 
 // ---------- PEÇA 2 · REGISTRO DE USO (onde o usuário tem dúvida) ----------
 // Grava só: tela aberta, rótulo do que foi clicado, 1ª célula da linha clicada, filtro escolhido, mensagens do sistema e erros.
 // NUNCA o que é digitado nos campos. O app só insere em uso_eventos; ninguém lê pelo app.
-const TELAS_NOME = { interno:'Time interno', analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', adm123:'Lançar no 123', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
+const TELAS_NOME = { sexta:'Fechamento de sexta', interno:'Time interno', analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', adm123:'Lançar no 123', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
   indicadores:'Painel', comercial:'Painel · metas', vendedores:'Painel · vendedores', regioes:'Painel · regiões', margens:'Painel · margens',
   concorrentes:'Painel · concorrentes', estoque:'Painel · estoque', mapa:'Estratégia', equipe:'Acessos', ajustes:'Ajustes',
   conhecimento:'Base de conhecimento', sugestoes:'Sugestões', parados:'Clientes parados', ata:'Ata do projeto', reunioes:'Conversas registradas' };
@@ -11696,7 +11699,7 @@ const TI = { d:null };
 const TI_MOTIVO = { pequeno:'Porte pequeno, não vale visita presencial', longe:'Longe da rota', telefone:'Prefere telefone ou WhatsApp', outro:'Outro motivo' };
 const tiData = v=> v ? fmtDate(String(v).slice(0, 10)) : '—';
 function tiZap(tel){ const n = String(tel || '').replace(/\D/g, ''); return n.length >= 10 ? 'https://wa.me/' + (n.startsWith('55') && n.length > 11 ? n : '55' + n) : ''; }
-function tiCliente(x){ return `<td><b>${escapeHtml(x.nome || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml([x.bairro, x.cidade].filter(Boolean).join(' · '))}</div></td>
+function tiCliente(x){ return `<td><b>${escapeHtml(x.nome || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml([x.bairro, x.cidade].filter(Boolean).join(' · '))}</div>${x.porque ? '<div class="tb-rodape" style="margin:0"><b>' + escapeHtml(x.porque) + '</b></div>' : ''}</td>
   <td>${escapeHtml(x.telefone || '—')}${tiZap(x.telefone) ? `<div><a href="${tiZap(x.telefone)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}</td>
   <td>${tiData(x.ult)}<div class="tb-rodape" style="margin:0">${x.fat12 ? fmtMoney(x.fat12) + ' em 12 meses' : 'sem compra em 12 meses'}</div></td>`; }
 function tiContato(x){ return `<td>${x.ult_resultado ? escapeHtml(x.ult_resultado) + '<div class="tb-rodape" style="margin:0">' + tiData(x.ult_contato) + (x.proxima_data ? ' · voltar em ' + tiData(x.proxima_data) : '') + '</div>' : '<span class="vazio">sem contato</span>'}</td>
@@ -11706,9 +11709,12 @@ async function renderInterno(){
   host.innerHTML = '<div class="op-more">Carregando…</div>';
   const { data, error } = await sb.rpc('crm_interno'); if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
   TI.d = data; const D = data, P = D.pendentes || [], F = D.fila || [], M = D.minha || [];
+  const [lh, es] = await Promise.all([sb.rpc('crm_ligacoes_hoje'), sb.rpc('crm_estrategia_ver', { p_semana:esSegunda(new Date()) })]), ET = (es && !es.error && es.data && es.data.texto) || '', H = (!lh.error && lh.data) || [], feitas = H.filter(x=> x.feito).length; H.forEach(x=> x.porque = x.motivo);
   const resp = e=>{ const p = (D.pessoas || []).find(v=> v.email === e); return p ? p.nome : (e || 'qualquer interno'); };
   const cab = '<th>Cliente</th><th>Telefone</th><th>Última compra</th>';
-  host.innerHTML = `${D.gestao ? `<h3 class="mk-mes">Pedidos do campo para decidir (${P.length})</h3>
+  host.innerHTML = `${ET ? `<div class="tb-aviso" style="white-space:pre-wrap"><b>Estratégia da semana</b><br>${escapeHtml(ET)}</div>` : ''}${H.length ? `<h3 class="mk-mes">Ligações de hoje: ${feitas} de ${H.length}</h3><div class="tb-rodape">Mínimo de 15 por dia. Toda conversa pede um resumo.</div>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Cliente</th><th>Telefone</th><th>Última compra</th><th>Último contato</th><th></th></tr></thead><tbody>${H.map(x=> `<tr${x.feito ? ' style="opacity:.55"' : ''}>${tiCliente(x)}${tiContato(x)}</tr>`).join('')}</tbody></table></div>` : ''}
+    ${D.gestao ? `<h3 class="mk-mes">Pedidos do campo para decidir (${P.length})</h3>
     <div class="tb-rodape">O vendedor pediu que o time interno atenda. Aceitando, o cliente entra na fila abaixo. O cadastro e a comissão no Fácil123 não mudam sozinhos.</div>
     <div class="tb-scroll"><table class="tb-tab"><thead><tr>${cab}<th>Quem pediu e por quê</th><th>Quem atende</th><th></th></tr></thead><tbody>${P.map(x=> `<tr>${tiCliente(x)}<td><b>${escapeHtml(x.vendedor || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml(TI_MOTIVO[x.motivo] || x.motivo)}${x.obs ? ' · ' + escapeHtml(x.obs) : ''}</div></td>
       <td><select class="ca-inp" data-tiresp="${x.id}" aria-label="Quem atende"><option value="">Qualquer interno</option>${(D.pessoas || []).map(p=> `<option value="${escapeHtml(p.email)}">${escapeHtml(p.nome)}${p.tipo === 'interno' ? ' (interno)' : ''}</option>`).join('')}</select></td>
@@ -11722,7 +11728,7 @@ async function renderInterno(){
     showToast(aceita ? 'Cliente passado ao time interno.' : 'Cliente segue no campo.'); renderInterno(); };
   host.querySelectorAll('[data-tiok]').forEach(b=> b.addEventListener('click', ()=> decidir(b.dataset.tiok, true)));
   host.querySelectorAll('[data-tino]').forEach(b=> b.addEventListener('click', ()=> decidir(b.dataset.tino, false)));
-  host.querySelectorAll('[data-tireg]').forEach(b=> b.addEventListener('click', ()=> tiRegistrar([...F, ...M].find(x=> x.pessoa_id === b.dataset.tireg), F.some(x=> x.pessoa_id === b.dataset.tireg))));
+  host.querySelectorAll('[data-tireg]').forEach(b=> b.addEventListener('click', ()=> tiRegistrar([...F, ...H, ...M].find(x=> x.pessoa_id === b.dataset.tireg), F.some(x=> x.pessoa_id === b.dataset.tireg))));
 }
 function tiRegistrar(x, veioDoCampo){
   const ops = [['pedido', 'Fez pedido'], ['retorno', 'Pediu retorno'], ['nao_atendeu', 'Não atendeu'], ['sem_interesse', 'Sem interesse']].concat(veioDoCampo ? [['devolver', 'Devolver ao campo']] : []);
@@ -11730,12 +11736,74 @@ function tiRegistrar(x, veioDoCampo){
     <div class="dlg-body"><div class="field"><label>Como falou</label><select id="ti-canal" class="ca-inp"><option value="ligacao">Ligação</option><option value="whatsapp">WhatsApp</option></select></div>
     <div class="field"><label>O que aconteceu</label><select id="ti-res" class="ca-inp"><option value="">escolha</option>${ops.map(([k, t])=> `<option value="${k}">${t}</option>`).join('')}</select></div>
     <div class="field"><label>Voltar em</label><input id="ti-dia" type="date" class="ca-inp"></div>
-    <div class="field"><label>Anotação</label><textarea id="ti-nota" class="ca-inp" rows="3" maxlength="500"></textarea></div><div class="om-err" id="ti-err"></div></div>
+    <div class="field"><label>Resumo da conversa (obrigatório se atendeu)</label><textarea id="ti-nota" class="ca-inp" rows="3" maxlength="500"></textarea></div><div class="om-err" id="ti-err"></div></div>
     <div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="ti-ok">Salvar</button></div>`);
   box.querySelector('#ti-ok').addEventListener('click', async ()=>{
     const { error } = await sb.rpc('crm_interno_contato', { p_pessoa:x.pessoa_id, p_resultado:box.querySelector('#ti-res').value, p_nota:box.querySelector('#ti-nota').value || null, p_data:box.querySelector('#ti-dia').value || null, p_canal:box.querySelector('#ti-canal').value });
     if(error){ box.querySelector('#ti-err').textContent = errAmigavel(error); return; }
     dlgClose(); showToast('Contato registrado.'); renderInterno(); });
+}
+
+// ---------- FECHAMENTO DE SEXTA E PAINEL DO VENDEDOR (10/12/2026) ----------
+const SX = { semana:null, rows:null, vend:null };
+const sxPct = (f, p)=> p > 0 ? Math.round(f / p * 100) : null;
+const sxSelo = v=> v == null ? '<span class="vazio">—</span>' : `<span class="rt rt-${v >= 80 ? 'A' : v >= 50 ? 'C' : 'E'}">${v}%</span>`;
+const sxTipo = t=> t === 'externo' ? 'visitas' : 'ligações';
+async function renderSexta(){
+  const host = document.getElementById('sx'); if(!host) return;
+  if(!SX.semana) SX.semana = esSegunda(new Date());
+  if(SX.vend) return sxPainel(host);
+  host.innerHTML = '<div class="tb-rodape">Somando a semana…</div>';
+  const [{ data, error }, es] = await Promise.all([sb.rpc('crm_sexta', { p_semana:SX.semana }), sb.rpc('crm_estrategia_ver', { p_semana:esDia(SX.semana, 7) })]);
+  const E = (es && !es.error && es.data) || { texto:'', atuais:35, parados:25, novos:15 };
+  if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
+  const V = SX.rows = data || [], prox = esDia(SX.semana, 7);
+  const sem = V.filter(r=> !Number(r.prox_total)).length, aLib = V.filter(r=> Number(r.prox_total) && !r.prox_liberada).length;
+  const linha = r=>{ const pl = Number(r.planejado) || 0, ft = Number(r.feito) || 0, tot = Number(r.prox_total) || 0, min = Number(r.prox_min_dia) || 0, piso = r.tipo === 'externo' ? 6 : 15;
+    return `<tr class="vd-lin" data-sx="${r.seller_id}"><td class="prod">${escapeHtml(nomeBonito(r.vendedor))} <span class="vd-seta">›</span>${r.tem_login ? '' : '<div class="tb-rodape" style="margin:0">sem login</div>'}</td>
+      <td>${r.tipo === 'externo' ? 'Externo' : 'Interno'}</td><td class="n">${pl ? pl + ' ' + sxTipo(r.tipo) : '<span class="vazio">sem plano</span>'}</td><td class="n">${r.tipo === 'externo' ? ft : ft + (Number(r.ligacoes) ? ' <small>(' + r.ligacoes + ' ligações)</small>' : '')}</td>
+      <td class="n">${sxSelo(sxPct(ft, pl))}</td><td class="n">${fmtMoney(r.vendido || 0)}</td>
+      <td>${tot ? `${tot} ${sxTipo(r.tipo)}${min < piso ? ` <span class="rt rt-E" title="O mínimo é ${piso} por dia">dia com ${min}</span>` : ''} · ${r.prox_liberada ? '<span class="rt rt-A">liberada</span>' : 'prévia'}` : '<span class="vazio">a preparar</span>'}</td></tr>`; };
+  host.innerHTML = `<div class="tb-bar"><button class="cm-chip" id="sx-ant">‹ Semana anterior</button><b style="margin:0 8px">Semana de ${esDM(SX.semana)} a ${esDM(esDia(SX.semana, 4))}</b><button class="cm-chip" id="sx-prox">Próxima ›</button><span class="tb-esp"></span>
+      <button class="om-cancel" id="sx-gerar"${sem ? '' : ' disabled'}>1. Preparar a semana de ${esDM(prox)}${sem ? ' (' + sem + ')' : ''}</button><button class="om-save" id="sx-lib"${aLib ? '' : ' disabled'}>2. Liberar a semana${aLib ? ' (' + aLib + ')' : ''}</button></div>
+    <div class="tb-kpi" style="margin:0 0 12px"><small>Sua estratégia para o time interno · semana de ${esDM(prox)}</small>
+      <textarea id="sx-txt" class="ca-inp" rows="3" maxlength="2000" style="width:100%;margin:6px 0" placeholder="O foco da semana: produto, campanha, abordagem, o que falar para quem está parado e para quem é novo.">${escapeHtml(E.texto)}</textarea>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">Das 75 ligações: ${[['atuais', 'atuais'], ['parados', 'parados'], ['novos', 'novos']].map(([k, t])=> `<label><input id="sx-${k}" type="number" min="0" max="75" class="ca-inp" style="width:70px" value="${E[k]}"> ${t}</label>`).join('')}<span class="tb-esp" style="flex:1"></span><button class="om-save" id="sx-est">Salvar estratégia</button></div></div>
+    <div class="tb-wrap"><table class="tb-tab"><thead><tr><th>Vendedor</th><th>Time</th><th class="n">Planejado</th><th class="n">Feito</th><th class="n">Aderência</th><th class="n">Vendido na semana</th><th>Semana de ${esDM(prox)}</th></tr></thead><tbody>${V.map(linha).join('')}</tbody></table></div>
+    <div class="tb-rodape">Aderência: clientes planejados que foram atendidos na semana, mesmo em outro dia. Externo: de 6 a 10 visitas por dia. Interno: 15 ligações por dia no mínimo, cada conversa com resumo. Clique no nome para ver o painel.</div>`;
+  const anda = d=>{ SX.semana = esDia(SX.semana, d); renderSexta(); };
+  host.querySelector('#sx-est').addEventListener('click', async ()=>{ const v = k=> Number(host.querySelector('#sx-' + k).value) || 0;
+    const { data:mud, error:er } = await sb.rpc('crm_estrategia_salvar', { p_semana:prox, p_texto:host.querySelector('#sx-txt').value, p_atuais:v('atuais'), p_parados:v('parados'), p_novos:v('novos') });
+    if(er){ showToast(errAmigavel(er)); return; } showToast(mud ? 'Salvo. A proporção mudou: clique em Preparar para montar a prévia dos internos.' : 'Estratégia salva.'); renderSexta(); });
+  host.querySelector('#sx-ant').addEventListener('click', ()=> anda(-7));
+  host.querySelector('#sx-prox').addEventListener('click', ()=> anda(7));
+  host.querySelector('#sx-gerar').addEventListener('click', async e=>{ e.target.disabled = true; const { data:n, error:er } = await sb.rpc('crm_semana_gerar', { p_semana:prox }); if(er){ showToast(errAmigavel(er)); e.target.disabled = false; return; } showToast('Prévia pronta para ' + n + ' vendedores.'); renderSexta(); });
+  host.querySelector('#sx-lib').addEventListener('click', e=>{
+    const box = dlgOpen(`<div class="om-title"><div><h3>Liberar a semana de ${esDM(prox)}</h3></div><button data-close>✕</button></div><div class="dlg-body">Os externos passam a ver a rota no app e os internos, a lista de ligações no sistema.</div><div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="sx-ok">Liberar</button></div>`);
+    box.querySelector('#sx-ok').addEventListener('click', async b=>{ b.target.disabled = true; const { data:r, error:er } = await sb.rpc('crm_semana_liberar', { p_semana:prox }); dlgClose(); if(er){ showToast(errAmigavel(er)); return; } showToast(`Liberado: ${r.externos} externos e ${r.internos} internos.`); renderSexta(); });
+  });
+  host.querySelectorAll('[data-sx]').forEach(tr=> tr.addEventListener('click', ()=>{ SX.vend = V.find(r=> r.seller_id === Number(tr.dataset.sx)); renderSexta(); }));
+}
+async function sxPainel(host){
+  const r = SX.vend, h = new Date(), d = x=> diaLocal(x), ini = d(new Date(h.getFullYear(), h.getMonth(), 1)), fim = d(h);
+  host.innerHTML = '<div class="tb-rodape">Montando o painel…</div>';
+  const [vs, tm, pz, cm] = await Promise.all([sb.rpc('crm_vendedor_semana', { p_seller:r.seller_id, p_semana:SX.semana }), sb.rpc('crm_tabela_media', { p_ini:ini, p_fim:fim }), sb.rpc('crm_prazo_medio', { p_ini:ini, p_fim:fim }), sb.rpc('crm_comissoes', { p_ini:ini, p_fim:fim })]);
+  if(SX.vend !== r) return;
+  if(vs.error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(vs.error))}</div>`; return; }
+  const de = q=> ((q && !q.error && q.data) || []).find(x=> x.seller_id === r.seller_id) || {};
+  const T = de(tm), P = de(pz), C = de(cm), D = vs.data, K = D.carteira || {}, S = D.semanas || [], at = S[S.length - 1] || {};
+  const tmv = Number(T.tabela_media) || 0, pzv = Number(P.prazo_medio) || 0, pts = tmv > 0 && pzv > 0 ? Number(T.valor) / 1000 * tmv / pzv : null;
+  const n1 = v=> v.toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 });
+  const kpi = (t, v, s)=> `<div class="tb-kpi"><small>${t}</small><b>${v}</b><span>${s || ''}</span></div>`;
+  host.innerHTML = `<div class="tb-bar"><button class="cm-chip" id="sx-volta">‹ Todos</button><b style="margin:0 8px">${escapeHtml(nomeBonito(r.vendedor))}</b><span class="tb-rodape" style="margin:0">${r.tipo === 'externo' ? 'Externo' : 'Interno'} · semana de ${esDM(SX.semana)}</span><span class="tb-esp"></span><button class="om-cancel" id="sx-aj">Ajustar a semana que vem</button></div>
+    <div class="tb-kpis">${kpi('Aderência da semana', at.planejado ? sxPct(at.feito, at.planejado) + '%' : '—', `${at.feito || 0} de ${at.planejado || 0} ${sxTipo(r.tipo)}`)}
+      ${kpi('Vendido no mês', fmtMoney(T.valor || 0), 'na semana: ' + fmtMoney(r.vendido || 0))}${kpi('Comissão no mês', fmtMoney(C.comissao || 0), 'até hoje')}
+      ${kpi('Pontuação no mês', pts == null ? '—' : n1(pts), `tabela média ${tmv ? tmv.toLocaleString('pt-BR', { maximumFractionDigits:2 }) : '—'} · prazo ${pzv ? Math.round(pzv) + ' dias' : '—'}`)}
+      ${kpi('Clientes ativos', (K.ativo || 0) + (K.novo || 0), `${K.em_risco || 0} em risco`)}${kpi('Clientes parados', K.parado || 0, `${K.sem_compra || 0} sem compra`)}</div>
+    <h3 class="mk-mes">Últimas 4 semanas</h3><div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Semana</th><th class="n">Planejado</th><th class="n">Feito</th><th class="n">Aderência</th></tr></thead><tbody>${S.map(w=> `<tr><td>${esDM(w.semana)}</td><td class="n">${w.planejado}</td><td class="n">${w.feito}</td><td class="n">${sxSelo(sxPct(w.feito, w.planejado))}</td></tr>`).join('')}</tbody></table></div>
+    <h3 class="mk-mes">O que foi conversado na semana (${(D.conversas || []).length})</h3><div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Quando</th><th>Cliente</th><th>Resultado</th><th>Resumo</th></tr></thead><tbody>${(D.conversas || []).map(c=> `<tr><td>${c.em ? new Date(c.em).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—'}</td><td>${escapeHtml(c.nome || '')}</td><td>${escapeHtml(({ pedido:'Pedido', cotacao:'Cotação', retorno:'Retorno', sem_interesse:'Sem interesse', nao_atendeu:'Não atendeu', estoque:'Estoque cheio' })[c.resultado] || c.resultado || '—')}</td><td style="white-space:normal">${escapeHtml(c.resumo || '—')}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Nada registrado nesta semana.</td></tr>'}</tbody></table></div>`;
+  host.querySelector('#sx-volta').addEventListener('click', ()=>{ SX.vend = null; renderSexta(); });
+  host.querySelector('#sx-aj').addEventListener('click', ()=>{ ESP.semana = esDia(SX.semana, 7); ESP.vend = { id:r.seller_id, nome:r.vendedor }; ESP.cand = null; ESP.sel = null; ESP.plano = null; ESP.res = null; document.querySelector('.nav-btn[data-view="especialista"]').click(); });
 }
 
 // ---------- LANÇAR NO FÁCIL123 (02/12/2026): o CRM só lê o Fácil123, então o que nasce no app (cliente novo, pedido) vai por planilha ao administrativo ----------
