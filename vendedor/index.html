@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261210-121126">
+<meta name="app-versao" content="20261210-141459">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -321,7 +321,7 @@
 <!-- VENDAS -->
 <section class="tela" id="t-vendas">
   <header class="hero"><div class="hero-top"><div class="grow"><p class="hello" id="vd-sub">Ciclo de comissão</p><h1>Minhas vendas</h1></div><button class="ib" id="vd-atualiza" aria-label="Atualizar"></button></div></header>
-  <div class="corpo"><div class="erro" id="vd-erro"></div><div id="vd-corpo"></div></div>
+  <div class="corpo"><div class="erro" id="vd-erro"></div><div id="vd-corpo"></div><div id="vd-area"></div></div>
 </section>
 
 <!-- CLIENTES -->
@@ -1337,8 +1337,25 @@ function periodoArgs(){
   if (m === "livre" && S.vd.de && S.vd.ate && S.vd.de <= S.vd.ate) return { p_ini:S.vd.de, p_fim:S.vd.ate };
   return {};
 }
+/* ---------- MINHA ÁREA: no fim de Vendas. O banco só entrega ao vendedor a partir da data de liberação; antes disso nada aparece. ---------- */
+async function minhaArea(){
+  const quem = S.seller; let r; try { r = await sb.rpc("app_vendedor_area", { p_seller:quem }); } catch (e) { return; }
+  if (r.error || !r.data || S.seller !== quem) return;
+  const D = r.data, M = D.meses || [], at = M[M.length - 1] || {}, K = D.carteira || {};
+  const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"], mes = m => MES[Number(String(m).slice(5, 7)) - 1] + "/" + String(m).slice(2, 4);
+  const max = Math.max(1, ...M.map(m => Number(m.vendido)));
+  const linha = (a, b) => `<div class="dado" style="gap:10px"><span style="min-width:0;overflow-wrap:anywhere">${a}</span><b style="flex:none">${b}</b></div>`;
+  $("vd-area").innerHTML = `<div class="card" style="margin-top:14px"><h3>Minha área</h3>
+      ${D.email ? linha("E-mail", esc(D.email)) : ""}${D.admissao ? linha("Na empresa desde", D.admissao.split("-").reverse().join("/")) : ""}
+      ${linha("Visitas neste mês", at.visitas || 0)}${linha("Km neste mês (em linha reta entre visitas)", at.km || 0)}${linha("Clientes que compraram neste mês", at.clientes || 0)}${linha("Unidades vendidas neste mês", Number(at.unidades || 0).toLocaleString("pt-BR"))}</div>
+    <div class="card" style="margin-top:12px"><h3>Mês a mês</h3>${M.slice().reverse().map(m => `<div style="padding:6px 0">${linha(mes(m.mes), reais(m.vendido))}<div style="height:6px;border-radius:3px;background:var(--brand2);width:${Math.round(100 * m.vendido / max)}%"></div></div>`).join("")}</div>
+    <div class="card" style="margin-top:12px"><h3>Minha carteira: ${K.total || 0} clientes</h3>${linha("Ativos", K.ativos || 0)}${linha("Em risco", K.risco || 0)}${linha("Parados", K.parados || 0)}${linha("Nunca compraram", K.sem_compra || 0)}</div>
+    <div class="card" style="margin-top:12px"><h3>Quem mais comprou (12 meses)</h3>${(D.clientes || []).slice(0, 8).map(c => linha(esc(c.nome || ""), reais(c.valor))).join("") || '<p class="muted">Nenhuma venda ainda.</p>'}</div>
+    <div class="card" style="margin-top:12px"><h3>Produtos que mais vendi (12 meses)</h3>${(D.produtos || []).slice(0, 8).map(x => linha(esc(x.produto || ""), Number(x.unidades || 0).toLocaleString("pt-BR") + " un")).join("") || '<p class="muted">Nenhum produto ainda.</p>'}</div>`;
+}
 async function abreVendas(){
-  tela("t-vendas"); if (semGestao("vd-corpo")) return;
+  tela("t-vendas"); $("vd-area").innerHTML = ""; if (semGestao("vd-corpo")) return;
+  minhaArea();
   mostraErro("vd-erro", ""); $("vd-corpo").innerHTML = '<div class="sobe">' + skel(3) + '</div>';
   const { data, error } = await sb.rpc("app_minhas_vendas", Object.assign({ p_seller:S.seller }, periodoArgs()));
   if (error) { $("vd-corpo").innerHTML = ""; mostraErro("vd-erro", amigavel(error)); return; }
