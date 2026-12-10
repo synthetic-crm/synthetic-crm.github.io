@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-141922">
+<meta name="crm-versao" content="20261210-142733">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12520,17 +12520,18 @@ async function roMinhaSemana(host){
   if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
   const V = data.visitas || [], I = data.itens || [], motivo = new Map(I.map(i=> [i.pessoa_id, i.motivo]));
   const L = V.length ? V.map(v=> ({ ...v, motivo:motivo.get(v.pessoa_id) })) : I.map(i=> ({ ...i, status:i.visitado ? 'concluida' : '' }));
+  if(!L.length && !prox && !RO.escolheu){ RO.escolheu = true; RO.minha = esDia(atual, 7); return roMinhaSemana(host); }
   host.innerHTML = `<div class="tb-bar">${[[atual, 'Esta semana'], [esDia(atual, 7), 'Semana que vem']].map(([d, t])=> `<button class="cm-chip" data-rosem="${d}"${d === ini ? ' style="background:var(--brand,#004f71);color:#fff"' : ''}>${t}</button>`).join('')}<b style="margin:0 8px">${esDM(ini)} a ${esDM(esDia(ini, 4))}</b></div>
     ${data.mensagem ? `<div class="cm-recado" style="margin:0 0 10px"><b>Estratégia da semana:</b> ${escapeHtml(data.mensagem)}</div>` : ''}
     ${L.length ? [0, 1, 2, 3, 4].map(k=>{ const d = esDia(ini, k), D = L.filter(x=> String(x.dia) === d).sort((a, b)=> Number(a.ordem) - Number(b.ordem)); if(!D.length) return '';
       return `<h3 class="mk-mes">${['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'][k]} ${esDM(d)}${d === hoje ? ' · hoje' : ''} · ${D.length}</h3><div class="tb-scroll"><table class="tb-tab"><thead><tr><th class="n">#</th><th>Cliente</th><th>Cidade</th><th>Por quê</th><th>Situação</th></tr></thead><tbody>${D.map((x, j)=> `<tr><td class="n">${j + 1}</td><td>${escapeHtml(x.nome || '')}</td><td>${escapeHtml(nomeBonito(x.cidade || ''))}</td><td><small>${escapeHtml(x.motivo || '')}</small></td><td>${x.status === 'concluida' ? '<span class="rt rt-A">feito</span>' : 'a fazer'}</td></tr>`).join('')}</tbody></table></div>`; }).join('')
       : `<div class="tb-aviso">A ${prox ? 'semana que vem' : 'semana'} ainda não foi liberada.</div>`}`;
-  host.querySelectorAll('[data-rosem]').forEach(b=> b.addEventListener('click', ()=>{ RO.minha = b.dataset.rosem; roMinhaSemana(host); }));
+  host.querySelectorAll('[data-rosem]').forEach(b=> b.addEventListener('click', ()=>{ RO.escolheu = true; RO.minha = b.dataset.rosem; roMinhaSemana(host); }));
 }
 async function renderRota(){
   const host = document.getElementById('ro'); if(!host) return;
   const g = ehGestao(), admin = perfilEfetivo() === 'admin';
-  if(!g && ((window._perfil && window._perfil.role === 'admin') || diaLocal(new Date()) >= '2026-12-14')) return roMinhaSemana(host);
+  if(!g) return roMinhaSemana(host);
   if(!RO.semana) RO.semana = esSegunda(new Date());
   if(!g){ RO.sid = window._perfil && window._perfil.seller_id; RO.aba = 'roteiro'; if(RO.fonte === 'plano') RO.fonte = 'plano'; }
   if(g && !RO.area){ const { data, error } = await sb.rpc('crm_rota_area'); if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; } RO.area = data || []; }
