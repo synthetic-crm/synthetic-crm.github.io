@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-092136">
+<meta name="crm-versao" content="20261210-102815">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -530,6 +530,7 @@
     <button class="nav-grp" data-grp="vendedores" title="Vendedores: tabela média, prazo e comissão de cada um"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Vendedores</span></button>
     <button class="nav-grp" data-grp="produtos" title="Produtos: tabelas de preço 1 a 5, catálogo e promoções"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg><span>Produtos</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="rota" data-grupo="clientes" title="Roteirização: o roteiro da semana de cada vendedor, por cidade e bairro, e a área que cada um atende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg><span>Rotas</span></button>
+    <button data-perfis="vendedor,supervisor,gerente,master,analista" class="nav-btn nav-membro" data-view="interno" data-grupo="clientes" title="Time interno: clientes repassados pelo campo e quem ligar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="6" rx="1"/><rect x="18" y="13" width="4" height="6" rx="1"/></svg><span>Time interno</span></button>
     <button data-perfis="gerente,master" class="nav-btn nav-membro" data-view="leadscada" data-grupo="clientes" title="Leads quentes do evento CADA: quem atender esta semana, o que oferecer e a abertura pronta para o WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"></path></svg><span>Leads</span></button>
     <button data-perfis="gerente,master,vendedor,supervisor" class="nav-btn nav-membro" data-view="appvendedor" data-grupo="clientes" title="App do vendedor para o celular: rota do dia, check-in e check-out com foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg><span>App do vendedor</span></button>
 
@@ -568,6 +569,7 @@
       <div id="view-adm123" class="view"><div class="tb" id="a123"></div></div>
     <div id="view-rota" class="view"><div class="tb" id="ro"></div></div>
     <div id="view-leadscada" class="view"><div class="tb" id="lc"></div></div>
+    <div id="view-interno" class="view"><div class="tb" id="ti"></div></div>
     <div id="view-appvendedor" class="view"><div class="tb" id="av"></div></div>
     <div id="view-plano27" class="view"><div class="tb" id="p27"></div></div>
     <div id="view-entregas" class="view"><div class="tb" id="en"></div></div>
@@ -4027,6 +4029,7 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
     if(v === 'adm123') renderAdm123();
     if(v === 'rota') renderRota();
     if(v === 'leadscada') renderLeadsCada();
+    if(v === 'interno') renderInterno();
     if(v === 'appvendedor') renderAppVendedor();
     if(v === 'entregas') renderEntregas();
     if(v === 'anprod') renderAnaliseProdutos();
@@ -4104,11 +4107,11 @@ const ehGestao = ()=> ['admin','master','gerente','analista'].includes(perfilEfe
 // Sistema zerado (27/10/2026): o menu mostra só o que já foi reconstruído. As telas antigas continuam no código;
 // para trazer uma de volta, inclua a view aqui. MENU_ZERADO = false devolve o menu inteiro.
 const MENU_ZERADO = true;
-const MENU_ATIVO = { sobre:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
+const MENU_ATIVO = { sobre:'*', interno:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
 // ---- Calendário de entregas (05/11/2026, regra do negócio: uma entrega por semana, na sexta) ----
 // Cada melhoria pronta tem uma chave em crm_liberacoes com a data de liberação. Até a data, só o Administrador vê (com borda roxa e 🔒);
 // no dia, aparece sozinha para o time e a faixa de versão nova avisa quem estiver com a aba aberta. Correção de erro nunca espera.
-const LIB_CHAVES = ['analitico', 'app-vendedor', 'evolucao-vendedor', 'graf-ano', 'ranking-anterior','periodo-junto','leadscada','periodo', 'pontos', 'ciclo', 'pacote', 'ajuda', 'fin-inad', 'export-cliente', 'fin-desc', 'fin-rel', 'nota', 'plano27', 'promo-bonif', 'carteira', 'rota', 'internos'];
+const LIB_CHAVES = ['analitico', 'app-vendedor', 'evolucao-vendedor', 'graf-ano', 'ranking-anterior','periodo-junto','leadscada','periodo', 'pontos', 'ciclo', 'pacote', 'ajuda', 'fin-inad', 'export-cliente', 'fin-desc', 'fin-rel', 'nota', 'plano27', 'promo-bonif', 'carteira', 'rota', 'internos', 'time-interno'];
 const LIB = { pend:new Set(LIB_CHAVES), datas:{}, lista:null };   // até carregar (ou se falhar), tudo o que está no calendário fica guardado
 const libAdmin = ()=> !!(window._perfil && window._perfil.role === 'admin') && perfilEfetivo() === 'admin';
 const libLivre = k=> libAdmin() || !LIB.pend.has(k);
@@ -4116,7 +4119,7 @@ const libSoVoce = k=> libAdmin() && LIB.pend.has(k);
 const libRot = k=> { const d = LIB.datas[k]; return d ? 'sai ' + d.slice(8, 10) + '/' + d.slice(5, 7) : 'sem data'; };
 const svC = k=> libSoVoce(k) ? ' so-voce' : '';
 const svD = k=> libSoVoce(k) ? ` data-sv="${libRot(k)}" title="Só você vê: ${libRot(k)} para o time (tela Entregas)"` : '';
-const LIB_VIEW = { analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
+const LIB_VIEW = { interno:['time-interno'], analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
 const SO_ADMIN_VIEW = { adm123:1, marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
 const libPend = data=> new Set((data || []).map(x=> typeof x === 'string' ? x : Object.values(x)[0]));
 async function libCarrega(){
@@ -4162,7 +4165,7 @@ function menuLiberado(view, p){
 const NAV_GRUPOS = {
   vendas:{ t:'Vendas', m:[['resumo', 'Vendas do mês'], ['analitico', 'Analítico']] },
   especialista:{ t:'Central comercial', m:[['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['adm123', 'Lançar no 123'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
-  clientes:{ t:'Clientes', m:[['operacao', 'Carteira (linha do tempo)'], ['parados', 'Parados há mais de 90 dias'], ['rota', 'Rotas da semana'], ['leadscada', 'Leads do evento CADA']] },
+  clientes:{ t:'Clientes', m:[['operacao', 'Carteira (linha do tempo)'], ['parados', 'Parados há mais de 90 dias'], ['rota', 'Rotas da semana'], ['interno', 'Time interno'], ['leadscada', 'Leads do evento CADA']] },
   vendedores:{ t:'Vendedores', m:[['tabmedia', 'Tabela média'], ['prazo', 'Prazo médio'], ['comissoes', 'Comissões']] },
   produtos:{ t:'Produtos', m:[['tabelas', 'Tabelas de preço'], ['catalogo', 'Catálogo e promoções']] } };
 const RAIL_ORDEM = {
@@ -9644,7 +9647,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState 
 // ---------- PEÇA 2 · REGISTRO DE USO (onde o usuário tem dúvida) ----------
 // Grava só: tela aberta, rótulo do que foi clicado, 1ª célula da linha clicada, filtro escolhido, mensagens do sistema e erros.
 // NUNCA o que é digitado nos campos. O app só insere em uso_eventos; ninguém lê pelo app.
-const TELAS_NOME = { analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', adm123:'Lançar no 123', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
+const TELAS_NOME = { interno:'Time interno', analitico:'Analítico', appvendedor:'App do vendedor', entregas:'Entregas', anprod:'Análise de produtos', caixalucro:'Caixa e lucro', marcos:'Linha do tempo', adm123:'Lançar no 123', hoje:'Hoje', atender:'Atender', operacao:'Carteira', pessoas:'Ficha do cliente', produtos:'Produtos', agenda:'Agenda',
   indicadores:'Painel', comercial:'Painel · metas', vendedores:'Painel · vendedores', regioes:'Painel · regiões', margens:'Painel · margens',
   concorrentes:'Painel · concorrentes', estoque:'Painel · estoque', mapa:'Estratégia', equipe:'Acessos', ajustes:'Ajustes',
   conhecimento:'Base de conhecimento', sugestoes:'Sugestões', parados:'Clientes parados', ata:'Ata do projeto', reunioes:'Conversas registradas' };
@@ -11687,6 +11690,53 @@ function clMesesOpc(){
   return r;
 }
 function clMesPadrao(){ const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); }
+
+// ---------- TIME INTERNO (10/12/2026): clientes que o campo repassou, a aprovação da gestão e o registro de quem atende por telefone ----------
+const TI = { d:null };
+const TI_MOTIVO = { pequeno:'Porte pequeno, não vale visita presencial', longe:'Longe da rota', telefone:'Prefere telefone ou WhatsApp', outro:'Outro motivo' };
+const tiData = v=> v ? fmtDate(String(v).slice(0, 10)) : '—';
+function tiZap(tel){ const n = String(tel || '').replace(/\D/g, ''); return n.length >= 10 ? 'https://wa.me/' + (n.startsWith('55') && n.length > 11 ? n : '55' + n) : ''; }
+function tiCliente(x){ return `<td><b>${escapeHtml(x.nome || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml([x.bairro, x.cidade].filter(Boolean).join(' · '))}</div></td>
+  <td>${escapeHtml(x.telefone || '—')}${tiZap(x.telefone) ? `<div><a href="${tiZap(x.telefone)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}</td>
+  <td>${tiData(x.ult)}<div class="tb-rodape" style="margin:0">${x.fat12 ? fmtMoney(x.fat12) + ' em 12 meses' : 'sem compra em 12 meses'}</div></td>`; }
+function tiContato(x){ return `<td>${x.ult_resultado ? escapeHtml(x.ult_resultado) + '<div class="tb-rodape" style="margin:0">' + tiData(x.ult_contato) + (x.proxima_data ? ' · voltar em ' + tiData(x.proxima_data) : '') + '</div>' : '<span class="vazio">sem contato</span>'}</td>
+  <td><button type="button" class="om-save" data-tireg="${x.pessoa_id}">Registrar</button></td>`; }
+async function renderInterno(){
+  const host = document.getElementById('ti'); if(!host) return;
+  host.innerHTML = '<div class="op-more">Carregando…</div>';
+  const { data, error } = await sb.rpc('crm_interno'); if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
+  TI.d = data; const D = data, P = D.pendentes || [], F = D.fila || [], M = D.minha || [];
+  const resp = e=>{ const p = (D.pessoas || []).find(v=> v.email === e); return p ? p.nome : (e || 'qualquer interno'); };
+  const cab = '<th>Cliente</th><th>Telefone</th><th>Última compra</th>';
+  host.innerHTML = `${D.gestao ? `<h3 class="mk-mes">Pedidos do campo para decidir (${P.length})</h3>
+    <div class="tb-rodape">O vendedor pediu que o time interno atenda. Aceitando, o cliente entra na fila abaixo. O cadastro e a comissão no Fácil123 não mudam sozinhos.</div>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr>${cab}<th>Quem pediu e por quê</th><th>Quem atende</th><th></th></tr></thead><tbody>${P.map(x=> `<tr>${tiCliente(x)}<td><b>${escapeHtml(x.vendedor || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml(TI_MOTIVO[x.motivo] || x.motivo)}${x.obs ? ' · ' + escapeHtml(x.obs) : ''}</div></td>
+      <td><select class="ca-inp" data-tiresp="${x.id}" aria-label="Quem atende"><option value="">Qualquer interno</option>${(D.pessoas || []).map(p=> `<option value="${escapeHtml(p.email)}">${escapeHtml(p.nome)}${p.tipo === 'interno' ? ' (interno)' : ''}</option>`).join('')}</select></td>
+      <td><button type="button" class="om-save" data-tiok="${x.id}">Passar ao interno</button> <button type="button" class="om-cancel" data-tino="${x.id}">Manter no campo</button></td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum pedido esperando.</td></tr>'}</tbody></table></div>` : ''}
+    <h3 class="mk-mes">Repassados pelo campo (${F.length})</h3>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr>${cab}<th>Veio de</th><th>Último contato</th><th></th></tr></thead><tbody>${F.map(x=> `<tr>${tiCliente(x)}<td>${escapeHtml(x.vendedor || '')}<div class="tb-rodape" style="margin:0">${escapeHtml(TI_MOTIVO[x.motivo] || '')}${D.gestao ? ' · com ' + escapeHtml(resp(x.responsavel_email)) : ''}</div></td>${tiContato(x)}</tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum cliente repassado.</td></tr>'}</tbody></table></div>
+    ${D.interno ? `<h3 class="mk-mes">Minha carteira para ligar (${M.length})</h3><div class="tb-rodape">Quem não compra há 45 dias ou mais, do maior para o menor. Some por 7 dias depois do contato, salvo retorno marcado.</div>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr>${cab}<th>Último contato</th><th></th></tr></thead><tbody>${M.map(x=> `<tr>${tiCliente(x)}${tiContato(x)}</tr>`).join('') || '<tr><td colspan="5" class="vazio">Nada para ligar agora.</td></tr>'}</tbody></table></div>` : ''}`;
+  const decidir = async (id, aceita)=>{ const sel = host.querySelector(`[data-tiresp="${id}"]`);
+    const { error: e } = await sb.rpc('crm_repasse_decidir', { p_id:Number(id), p_aceita:aceita, p_responsavel:sel && sel.value || null }); if(e){ showToast(errAmigavel(e)); return; }
+    showToast(aceita ? 'Cliente passado ao time interno.' : 'Cliente segue no campo.'); renderInterno(); };
+  host.querySelectorAll('[data-tiok]').forEach(b=> b.addEventListener('click', ()=> decidir(b.dataset.tiok, true)));
+  host.querySelectorAll('[data-tino]').forEach(b=> b.addEventListener('click', ()=> decidir(b.dataset.tino, false)));
+  host.querySelectorAll('[data-tireg]').forEach(b=> b.addEventListener('click', ()=> tiRegistrar([...F, ...M].find(x=> x.pessoa_id === b.dataset.tireg), F.some(x=> x.pessoa_id === b.dataset.tireg))));
+}
+function tiRegistrar(x, veioDoCampo){
+  const ops = [['pedido', 'Fez pedido'], ['retorno', 'Pediu retorno'], ['nao_atendeu', 'Não atendeu'], ['sem_interesse', 'Sem interesse']].concat(veioDoCampo ? [['devolver', 'Devolver ao campo']] : []);
+  const box = dlgOpen(`<div class="om-title"><div><h3>${escapeHtml(x.nome || '')}</h3></div><button data-close>✕</button></div>
+    <div class="dlg-body"><div class="field"><label>Como falou</label><select id="ti-canal" class="ca-inp"><option value="ligacao">Ligação</option><option value="whatsapp">WhatsApp</option></select></div>
+    <div class="field"><label>O que aconteceu</label><select id="ti-res" class="ca-inp"><option value="">escolha</option>${ops.map(([k, t])=> `<option value="${k}">${t}</option>`).join('')}</select></div>
+    <div class="field"><label>Voltar em</label><input id="ti-dia" type="date" class="ca-inp"></div>
+    <div class="field"><label>Anotação</label><textarea id="ti-nota" class="ca-inp" rows="3" maxlength="500"></textarea></div><div class="om-err" id="ti-err"></div></div>
+    <div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="ti-ok">Salvar</button></div>`);
+  box.querySelector('#ti-ok').addEventListener('click', async ()=>{
+    const { error } = await sb.rpc('crm_interno_contato', { p_pessoa:x.pessoa_id, p_resultado:box.querySelector('#ti-res').value, p_nota:box.querySelector('#ti-nota').value || null, p_data:box.querySelector('#ti-dia').value || null, p_canal:box.querySelector('#ti-canal').value });
+    if(error){ box.querySelector('#ti-err').textContent = errAmigavel(error); return; }
+    dlgClose(); showToast('Contato registrado.'); renderInterno(); });
+}
 
 // ---------- LANÇAR NO FÁCIL123 (02/12/2026): o CRM só lê o Fácil123, então o que nasce no app (cliente novo, pedido) vai por planilha ao administrativo ----------
 async function renderAdm123(){
