@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-084024">
+<meta name="crm-versao" content="20261210-092136">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1074,7 +1074,7 @@
   #rail button.nav-atender:hover{ background:#9be33a; color:#10230a;}
   #rail button.nav-atender.active{ background:#87dc18; color:#10230a; box-shadow:0 0 0 3px #ffffff;}
   #view-atender.active{ display:block; overflow-y:auto;}
-  .at{ padding:26px 32px 56px; max-width:1320px; display:flex; flex-direction:column; gap:18px;}
+  .at{ padding:26px var(--pg-pad, 32px) 56px; display:flex; flex-direction:column; gap:18px;}
   .at-top{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:14px;}
   .at-top h1{ font-size:30px; line-height:1.15; margin:4px 0 0;}
   .at-sub{ color:var(--ink-soft); font-size:15px; margin:6px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
@@ -1320,7 +1320,7 @@
   @media (max-width:820px){ .fx-head{ padding:16px;} .fx-l1 h1{ font-size:22px;} .fx-prod{ grid-template-columns:minmax(0,1fr) 80px;} .fx-prod .bar{ display:none;} }
   /* ---------- Hoje · fila priorizada ---------- */
   #view-hoje.active{ display:block; overflow-y:auto;}
-  .hj2{ padding:26px 32px 48px; display:flex; flex-direction:column; gap:20px; max-width:1500px;}
+  .hj2{ padding:26px var(--pg-pad, 32px) 48px; display:flex; flex-direction:column; gap:20px;}
   .hj2-top{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px;}
   .hj2-top h1{ font-size:30px; line-height:1.15; margin-top:4px;}
   .hj2-lbl{ font:600 12px 'Barlow',sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint);}
@@ -1361,7 +1361,7 @@
   @media (max-width:820px){ #app .esq-kpis{ grid-template-columns:1fr 1fr;} #app .esq-k b{ font-size:24px;} #app #es-q{ width:100% !important;} }
   /* Produtos: quem compra cada produto */
   #view-produtos.active{ display:block; overflow-y:auto;}
-  .pd{ padding:26px 32px 56px; max-width:1360px; display:flex; flex-direction:column; gap:18px;}
+  .pd{ padding:26px var(--pg-pad, 32px) 56px; display:flex; flex-direction:column; gap:18px;}
   .pd-top h1{ font-size:30px; margin:4px 0 0;} .pd-sub{ margin:6px 0 0; color:var(--ink-soft); font-size:15px;}
   .pd-corpo{ display:grid; grid-template-columns:minmax(300px, 400px) 1fr; gap:18px; align-items:start;}
   .pd-corpo > *{ min-width:0; box-sizing:border-box;} .pd-filtros .ca-inp, .pd-busca #pd-q{ box-sizing:border-box;}
@@ -4167,8 +4167,8 @@ const NAV_GRUPOS = {
   produtos:{ t:'Produtos', m:[['tabelas', 'Tabelas de preço'], ['catalogo', 'Catálogo e promoções']] } };
 const RAIL_ORDEM = {
   padrao:['sobre', 'g:especialista', 'g:vendas', 'g:clientes', 'g:vendedores', 'g:produtos', 'financeiro', 'entregas', 'sugestoes'],
-  analista:['sobre', 'financeiro', 'g:vendas', 'g:clientes', 'g:vendedores', 'g:produtos', 'sugestoes'],
-  vendedor:['sobre', 'g:clientes', 'g:vendedores', 'g:produtos', 'sugestoes'] };
+  analista:['sobre', 'financeiro', 'g:vendas', 'g:clientes', 'g:vendedores', 'g:produtos', 'g:especialista', 'sugestoes'],
+  vendedor:['sobre', 'g:clientes', 'g:vendedores', 'g:produtos', 'g:especialista', 'sugestoes'] };
 const GRP_ULT = {};   // última aba usada em cada grupo
 const grpDe = v=> Object.keys(NAV_GRUPOS).find(g=> NAV_GRUPOS[g].m.some(x=> x[0] === v));
 const grpLivres = g=> NAV_GRUPOS[g].m.filter(([v])=>{ const b = document.querySelector(`#rail .nav-btn[data-view="${v}"]`); return b && !b.hidden; });
@@ -13205,6 +13205,8 @@ async function avVisitas(box){
 // ---------- APRESENTAÇÃO: o que é a Torre de Controle Synthetic (1ª tela de quem entra) ----------
 // Apresentação pelo calendário de entregas: para o time, o que ainda não saiu aparece como em construção ("~" na frente)
 const sbL = k=> libLivre(k) ? '' : '~';
+// 10/12/2026: a data liberada não basta; a tela também precisa estar no menu do perfil (senão a Apresentação promete o que a pessoa não acha)
+const sbPlano = ()=> libLivre('plano27') && menuLiberado('plano27', perfilEfetivo());
 function sbFin(){
   const L = [libLivre('fin-inad') && 'quem deve e há quanto tempo, as baixas mês a mês', libLivre('nota') && 'a nota de pagamento de cada cliente', libLivre('fin-desc') && 'o lote de duplicatas para descontar', libLivre('fin-rel') && 'os relatórios de clientes novos e de vendas das promoções'].filter(Boolean);
   if(!L.length) return '';
@@ -13215,12 +13217,12 @@ function renderSobre(){
   const host = document.getElementById('sb'); if(!host || host.dataset.ok) return;
   host.dataset.ok = '1';
   const pilares = [
-    ['📊', 'Indicadores', 'Os números que mostram se o negócio está andando, todo dia, sem planilha.', ['Vendas do mês, projeção e ranking dos vendedores', sbL('plano27') + 'Planejamento 2027: meta do ano mês a mês e por produto', '~Meta por vendedor', sbL('plano27') + 'Margem de contribuição', 'Prazo médio de recebimento', sbL('fin-inad') + 'Inadimplência e baixas, mês a mês', sbL('nota') + 'Nota de pagamento de cada cliente']],
+    ['📊', 'Indicadores', 'Os números que mostram se o negócio está andando, todo dia, sem planilha.', ['Vendas do mês, projeção e ranking dos vendedores', (sbPlano() ? '' : '~') + 'Planejamento 2027: meta do ano mês a mês e por produto', '~Meta por vendedor', (sbPlano() ? '' : '~') + 'Margem de contribuição', 'Prazo médio de recebimento', sbL('fin-inad') + 'Inadimplência e baixas, mês a mês', sbL('nota') + 'Nota de pagamento de cada cliente']],
     ['🏷️', 'Precificação', 'Preço com regra: quanto dá para negociar sem perder margem.', ['Tabela média por vendedor', 'Vendas abaixo do limite (Tabela 1 −7%)', 'Comissão pela faixa de desconto', '~Piso e alvo de margem por linha']],
     ['🧭', 'Informação do negócio', 'O que acontece na carteira, para agir antes de perder o cliente.', ['Clientes que pararam de comprar', 'O que cada cliente comprava e quando parou', 'Registro de ligações e visitas na ficha', sbL('rota') + 'Roteiro da semana por cidade e bairro', sbL('nota') + 'Aviso de cliente ligado a quem deve', sbL('rota') + 'Mapa das visitas']]];
   // pela jornada de quem usa (05/11/2026): o que está pronto em cada porta do menu
   const prio = [
-    ['Vendas', 'O mês, a projeção pelo ritmo dos dias úteis, o ano contra o ano passado e o ranking dos vendedores para o grupo' + (libLivre('plano27') ? ', e o Planejamento 2027.' : '.'), 'pronto'],
+    ['Vendas', 'O mês, a projeção pelo ritmo dos dias úteis, o ano contra o ano passado e o ranking dos vendedores para o grupo' + (sbPlano() ? ', e o Planejamento 2027.' : '.'), 'pronto'],
     ['Clientes', (libLivre('carteira') ? 'A carteira na linha do tempo, os' : 'Os') + ' parados há mais de 90 dias e o detalhe de cada cliente (compras, boletos' + (libLivre('nota') ? ', nota de pagamento' : '') + ', oferta no WhatsApp)' + (libLivre('rota') ? ' e o roteiro da semana, no mapa.' : '.'), 'pronto' + (libLivre('rota') ? '' : ' · roteiro da semana em construção')],
     ['Vendedores', 'Tabela média e prazo médio de cada um, com a gerência, e a comissão do ciclo pela faixa de desconto, conferida com a planilha de agosto.', 'pronto · gerência aguarda o cadastro das equipes'],
     ['Produtos', 'Tabelas de preço 1 a 5, catálogo oficial e promoções de desconto' + (libLivre('promo-bonif') ? ' ou de bonificação em produto.' : '.'), 'pronto' + (libLivre('promo-bonif') ? '' : ' · bonificação em produto em construção')],
