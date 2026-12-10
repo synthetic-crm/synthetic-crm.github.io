@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-144151">
+<meta name="crm-versao" content="20261210-144842">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11810,7 +11810,8 @@ async function renderSexta(){
   const host = document.getElementById('sx'); if(!host) return;
   if(!SX.semana) SX.semana = esSegunda(new Date());
   if(SX.vend) return sxPainel(host);
-  if(!SX.aba) SX.aba = 'painel';
+  if(!SX.aba) SX.aba = 'hoje';
+  if(SX.aba === 'hoje') return sxHoje(host);
   if(SX.aba === 'linha') return sxLinha(host);
   if(SX.aba === 'painel') return sxGeral(host);
   if(SX.aba === 'metas') return sxMetas(host);
@@ -11883,7 +11884,11 @@ async function renderSexta(){
   host.querySelectorAll('[data-recado]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); if(msg && msg.msgPara) msg.msgPara(Number(b.dataset.recado), 'Recado da semana'); }));
   host.querySelectorAll('[data-sx]').forEach(tr=> tr.addEventListener('click', ()=>{ SX.vend = V.find(r=> r.seller_id === Number(tr.dataset.sx)); renderSexta(); }));
 }
-const sxAbas = ()=> [['painel', 'Painel do time'], ['metas', 'Metas'], ['campanhas', 'Campanhas'], ['externo', 'Semana externo'], ['interno', 'Semana interno'], ['linha', 'Linha do tempo']].map(([k, t])=> `<button class="cm-chip" data-sxaba="${k}"${SX.aba === k ? ' style="background:var(--brand,#004f71);color:#fff"' : ''}>${t}</button>`).join('');
+// 3 abas (10/12/2026): Hoje decide, Planejar prepara, Time acompanha
+const SX_GRUPOS = [['hoje', 'Hoje', [['hoje', 'Hoje']]], ['planejar', 'Planejar', [['campanhas', 'Campanhas'], ['metas', 'Metas'], ['externo', 'Semana externo'], ['interno', 'Semana interno']]], ['time', 'Time', [['painel', 'Ranking'], ['linha', 'Linha do tempo']]]];
+const sxAbas = ()=>{ const g = SX_GRUPOS.find(x=> x[2].some(a=> a[0] === SX.aba)) || SX_GRUPOS[0];
+  const chip = (k, t, on, extra)=> `<button class="cm-chip" data-sxaba="${k}" style="${on ? 'background:var(--brand,#004f71);color:#fff;' : ''}${extra || ''}">${t}</button>`;
+  return SX_GRUPOS.map(([id, t, abas])=> chip(abas[0][0], t, g[0] === id, 'font-weight:700')).join('') + (g[2].length > 1 ? '<span style="margin:0 6px;opacity:.35">|</span>' + g[2].map(([k, t])=> chip(k, t, SX.aba === k)).join('') : ''); };
 const sxMesRot = m=> ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(String(m).slice(5, 7)) - 1] + '/' + String(m).slice(2, 4);
 const sxMil = v=> !v ? '—' : v >= 1000 ? Math.round(v / 1000).toLocaleString('pt-BR') + ' mil' : String(Math.round(v));
 // ritmo: o mês corrente contra a média dos 3 meses anteriores com venda do próprio vendedor, na proporção dos dias já passados
@@ -12046,6 +12051,7 @@ async function sxCampanhas(host){
     const box = dlgOpen(`<div class="om-title"><div><h3>Enviar a campanha</h3></div><button data-close>✕</button></div><div class="dlg-body"><b>${escapeHtml(args.p_titulo)}</b><br>${escapeHtml(args.p_texto)}<br><br>Para: ${escapeHtml(el('sx-cp').selectedOptions[0].text)}.${muda ? ' As rotas e ligações da semana serão refeitas em prévia.' : ''}</div><div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="sx-cok">Enviar</button></div>`);
     box.querySelector('#sx-cok').addEventListener('click', async ()=>{ dlgClose(); await faz(); });
   };
+  if(SX.campModelo){ const m = host.querySelector(`[data-sxmod="${SX.campModelo}"]`); SX.campModelo = null; if(m) m.click(); }
   el('sx-cenv').addEventListener('click', ()=> grava(true));
   el('sx-crasc').addEventListener('click', ()=> grava(false));
   host.querySelectorAll('[data-sxfim]').forEach(b=> b.addEventListener('click', async ()=>{ const { error } = await sb.rpc('crm_campanha_encerrar', { p_id:Number(b.dataset.sxfim) }); if(error){ showToast(errAmigavel(error)); return; } renderSexta(); }));
@@ -12054,6 +12060,71 @@ async function sxCampanhas(host){
 async function sxCampanhasMinhas(host){
   const { data, error } = await sb.rpc('crm_campanhas_minhas'); if(error || !Array.isArray(data) || !data.length) return;
   host.insertAdjacentHTML('afterbegin', data.map(c=> `<div class="cm-recado" style="margin:0 0 8px"><b>📣 ${escapeHtml(c.titulo)}</b> (${esDM(c.inicio)} a ${esDM(c.fim)})<br>${escapeHtml(c.texto)}</div>`).join(''));
+}
+// ---------- HOJE: o que decidir, cada vendedor e o placar da estratégia (10/12/2026) ----------
+function sxRecado(quem, titulo, texto){
+  const ok = quem.filter(r=> r.tipo === 'externo' && r.entrou), fora = quem.filter(r=> !ok.includes(r)), nomes = L=> L.map(r=> escapeHtml(nomeBonito(r.vendedor))).join(', ');
+  if(!ok.length){ showToast('Ninguém dessa lista entrou no app ainda. Crie o acesso em Acessos.'); return; }
+  const box = dlgOpen(`<div class="om-title"><div><h3>Recado no app</h3></div><button data-close>✕</button></div><div class="dlg-body">
+    <div class="field"><label>Título</label><input id="sx-rt" class="ca-inp" maxlength="120" value="${escapeHtml(titulo)}"></div>
+    <div class="field"><label>Mensagem</label><textarea id="sx-rx" class="ca-inp" rows="4" maxlength="2000">${escapeHtml(texto)}</textarea></div>
+    <div class="tb-rodape">Vai para: ${nomes(ok)}.${fora.length ? ` Não recebem, por não terem entrado no app: ${nomes(fora)}.` : ''}</div></div>
+    <div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="sx-rok">Enviar</button></div>`);
+  box.querySelector('#sx-rok').addEventListener('click', async e=>{ e.target.disabled = true;
+    const { data:n, error } = await sb.rpc('crm_msg_enviar', { p_sellers:ok.map(r=> r.seller_id), p_titulo:box.querySelector('#sx-rt').value, p_texto:box.querySelector('#sx-rx').value });
+    if(error){ e.target.disabled = false; showToast(errAmigavel(error)); return; }
+    dlgClose(); showToast(`Recado enviado a ${n}.`); });
+}
+async function sxHoje(host){
+  host.innerHTML = `<div class="tb-bar">${sxAbas()}</div><div class="tb-rodape">Olhando a operação…</div>`; sxLigaAbas(host);
+  const [hj, pl] = await Promise.all([sb.rpc('crm_gestor_hoje'), sb.rpc('crm_placar_estrategia')]);
+  if(SX.aba !== 'hoje' || SX.vend) return;
+  if(hj.error){ host.innerHTML = `<div class="tb-bar">${sxAbas()}</div><div class="tb-aviso">${escapeHtml(errAmigavel(hj.error))}</div>`; sxLigaAbas(host); return; }
+  const D = hj.data || {}, T = D.time || [], P = D.parados || {}, R = D.risco || {};
+  // ritmo do mês pelos dias úteis (hoje conta meio dia), contra a meta; sem meta, contra a média dos 3 meses anteriores
+  const h = new Date(), uteis = (a, b)=>{ let n = 0; for(let x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) if(!opIsNonBusinessDay(x)) n++; return n; };
+  const uPass = uteis(new Date(h.getFullYear(), h.getMonth(), 1), new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1)) + (opIsNonBusinessDay(h) ? 0 : .5), uMes = uteis(new Date(h.getFullYear(), h.getMonth(), 1), new Date(h.getFullYear(), h.getMonth() + 1, 0));
+  const proj = v=> uPass > 0 ? Number(v) / uPass * uMes : 0;
+  const L = T.map(r=>{ const base = Number((r.meta || {}).vendas) || Number((r.hist || {}).vendas) || 0; return { ...r, base, ritmo:base ? Math.round(proj(r.vendido) / base * 100) : null, pts:sxPts(r.vendido, r.tabela, r.prazo), comMeta:!!Number((r.meta || {}).vendas) }; });
+  const soma = (V, f)=> V.reduce((t, r)=> t + Number(f(r) || 0), 0), vend = soma(L, r=> r.vendido), media = soma(L, r=> (r.hist || {}).vendas);
+  const abaixoTab = L.filter(r=> r.tabela != null && Number(r.tabela) < 2.3), prazoAlto = L.filter(r=> Number(r.prazo) > 60), lentos = L.filter(r=> r.ritmo != null && r.ritmo < 80 && r.base > 5000);
+  const ext = L.filter(r=> r.tipo === 'externo'), semCheck = ext.filter(r=> r.entrou && !r.checkins7), semApp = ext.filter(r=> !r.entrou), semSis = L.filter(r=> r.tipo === 'interno' && !r.entrou);
+  const nomes = V=> V.slice(0, 4).map(r=> escapeHtml(nomeBonito(r.vendedor).split(' ').slice(0, 2).join(' '))).join(', ') + (V.length > 4 ? ` e mais ${V.length - 4}` : '');
+  // cartões: primeiro o dinheiro maior
+  const C = [];
+  if(P.n) C.push({ v:P.valor, t:`${fmtNum(P.n)} clientes parados há 91 a 180 dias`, s:`Compravam ${fmtMoney(P.valor)} em 12 meses. ${fmtNum(P.nas_rotas)} já estão na semana de ${esDM(D.prox)}.`, b:'Criar campanha de reativação', f:()=>{ SX.campModelo = 'parados'; SX.aba = 'campanhas'; renderSexta(); } });
+  if(R.n) C.push({ v:R.valor, t:`${fmtNum(R.n)} clientes em risco`, s:`Passaram do ciclo de compra; valem ${fmtMoney(R.valor)} em 12 meses. ${fmtNum(R.nas_rotas)} já estão na semana de ${esDM(D.prox)}.`, b:'Conferir a semana', f:()=>{ SX.aba = 'externo'; renderSexta(); } });
+  if(lentos.length) C.push({ v:soma(lentos, r=> r.base - proj(r.vendido)), t:`${lentos.length} abaixo do ritmo no mês`, s:`${nomes(lentos)}. Faltam ${fmtMoney(soma(lentos, r=> r.base - proj(r.vendido)))} para chegar ao esperado.`, b:'Mandar recado', f:()=> sxRecado(lentos, 'Ritmo do mês', 'Seu ritmo deste mês está abaixo do esperado. Revise os clientes da semana e me diga o que está travando.') });
+  if(abaixoTab.length) C.push({ v:soma(abaixoTab, r=> r.vendido), t:`${abaixoTab.length} abaixo da tabela média 2,3`, s:`${nomes(abaixoTab)}. Venderam ${fmtMoney(soma(abaixoTab, r=> r.vendido))} no mês.`, b:'Mandar recado a eles', f:()=> sxRecado(abaixoTab, 'Atenção à tabela', 'Sua tabela média neste mês está abaixo de 2,3. Segure o desconto e fale comigo antes de fechar abaixo.') });
+  if(prazoAlto.length) C.push({ v:soma(prazoAlto, r=> r.vendido), t:`${prazoAlto.length} com prazo médio acima de 60 dias`, s:nomes(prazoAlto) + '.', b:'Mandar recado', f:()=> sxRecado(prazoAlto, 'Atenção ao prazo', 'Seu prazo médio neste mês passou de 60 dias. Ofereça prazo menor nos próximos pedidos.') });
+  if(semCheck.length) C.push({ v:0, t:`${semCheck.length} sem check-in há 7 dias`, s:`${nomes(semCheck)}. Têm acesso ao app, mas nenhuma visita registrada.`, b:'Cobrar', f:()=> sxRecado(semCheck, 'Registro das visitas', 'Não vi check-in seu nos últimos 7 dias. Faça check-in e check-out em cada visita: é por ali que acompanho a semana.') });
+  if(semApp.length || semSis.length) C.push({ v:0, t:`${semApp.length + semSis.length} ainda não entraram`, s:`${semApp.length ? `Externos sem app: ${nomes(semApp)}. ` : ''}${semSis.length ? `Internos sem sistema: ${nomes(semSis)}.` : ''}`, b:'Abrir Acessos', f:()=>{ const x = document.getElementById('hdr-acessos'); if(x) x.click(); } });
+  C.sort((a, b)=> b.v - a.v);
+  const acao = r=>{
+    if(!r.entrou) return ['rt-D', r.tipo === 'externo' ? 'Dar acesso ao app' : 'Dar acesso ao sistema'];
+    if(r.tipo === 'externo' && !r.checkins7) return ['rt-D', 'Cobrar check-in'];
+    if(r.ritmo != null && r.ritmo < 80) return ['rt-D', 'Recuperar o ritmo'];
+    if(r.tabela != null && Number(r.tabela) < 2.3) return ['rt-C', 'Vende com desconto'];
+    if(Number(r.prazo) > 60) return ['rt-C', 'Encurtar o prazo'];
+    return ['rt-A', 'No caminho']; };
+  const peso = { 'rt-D':0, 'rt-C':1, 'rt-A':2 };
+  const linhas = L.slice().sort((a, b)=> peso[acao(a)[0]] - peso[acao(b)[0]] || b.base - a.base);
+  const PL = (pl && !pl.error && pl.data) || [], FOCO = { parados:'Clientes parados', novos:'Clientes novos' };
+  const kpi = (t, v, s)=> `<div class="tb-kpi"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
+  host.innerHTML = `<div class="tb-bar">${sxAbas()}</div>
+    <div class="tb-kpis">${kpi('Vendido no mês', fmtMoney(vend), media ? `média dos 3 meses anteriores: ${fmtMoney(media)}` : '')}${kpi('Neste ritmo, fecha em', fmtMoney(proj(vend)), media ? `${sxPct(proj(vend), media)}% da média` : '')}${kpi('Check-ins em 7 dias', fmtNum(soma(ext, r=> r.checkins7)), `${ext.filter(r=> r.checkins7).length} de ${ext.length} externos`)}${kpi('Ligações em 7 dias', fmtNum(soma(L.filter(r=> r.tipo === 'interno'), r=> r.ligacoes7)), 'registradas pelos internos')}</div>
+    <h3 class="mk-mes">O que decidir hoje</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${C.map((c, i)=> `<div class="tb-kpi" style="display:flex;flex-direction:column;gap:6px;cursor:default"><strong style="font-size:15px">${c.t}</strong><span style="flex:1">${c.s}</span><div><button class="om-save" data-sxc="${i}">${c.b}</button></div></div>`).join('') || '<div class="tb-rodape">Nada pedindo decisão agora.</div>'}</div>
+    <h3 class="mk-mes">Cada vendedor</h3>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Vendedor</th><th>O que fazer</th><th class="n">Ritmo</th><th class="n">Vendido</th><th class="n">Pontos</th><th class="n">Tabela</th><th class="n">Prazo</th><th class="n">7 dias</th><th></th></tr></thead><tbody>${linhas.map(r=>{ const [cls, txt] = acao(r); return `<tr class="vd-lin" data-sxl="${r.seller_id}"><td class="prod">${escapeHtml(nomeBonito(r.vendedor))} <span class="vd-seta">›</span><div class="tb-rodape" style="margin:0">${r.tipo === 'externo' ? 'Externo' : 'Interno'}</div></td><td><span class="rt ${cls}">${txt}</span></td><td class="n" title="${r.comMeta ? 'Contra a meta do mês' : 'Contra a média dos 3 meses anteriores'}">${r.ritmo == null ? '—' : r.ritmo + '%'}${r.comMeta ? ' 🎯' : ''}</td><td class="n">${fmtMoney(r.vendido)}</td><td class="n">${sxN(r.pts, 1)}</td><td class="n">${sxN(r.tabela, 2)}</td><td class="n">${sxN(r.prazo)}</td><td class="n" style="white-space:nowrap">${r.tipo === 'externo' ? (r.planejadas7 ? `${r.feitas7} de ${r.planejadas7} visitas` : `${r.checkins7} visitas`) : `${r.ligacoes7} ligações`}</td><td>${r.tipo === 'externo' && r.entrou ? `<button class="cm-chip" data-sxr="${r.seller_id}">Recado</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+    <div class="tb-rodape">Ritmo: quanto o mês fecharia neste passo, contra a meta (🎯) ou, sem meta, contra a média dos 3 meses anteriores. Abaixo de 80% fica vermelho.</div>
+    <h3 class="mk-mes">Placar da estratégia</h3>
+    <div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Semana</th><th>O que você pediu</th><th class="n">Planejados</th><th class="n">Do plano atendidos</th><th class="n">Atendidos no total</th><th class="n">Compraram</th><th class="n">Valor</th><th class="n">Parados que voltaram</th></tr></thead><tbody>${PL.map(w=> `<tr><td>${esDM(w.semana)}${w.aberta ? '<div class="tb-rodape" style="margin:0">ainda contando</div>' : ''}</td><td style="white-space:normal">${escapeHtml([FOCO[w.foco], w.campanhas].filter(Boolean).join(' · ') || 'Semana normal')}</td><td class="n">${fmtNum(w.planejados)}</td><td class="n">${fmtNum(w.do_plano)}${w.planejados ? ` <small>(${sxPct(w.do_plano, w.planejados)}%)</small>` : ''}</td><td class="n">${fmtNum(w.atendidos)}</td><td class="n">${fmtNum(w.compraram)}</td><td class="n">${fmtMoney(w.valor)}</td><td class="n">${fmtNum(w.parados_voltaram)}</td></tr>`).join('') || '<tr><td colspan="8" class="vazio">O placar começa na primeira semana liberada.</td></tr>'}</tbody></table></div>
+    <div class="tb-rodape">"Compraram" são os clientes atendidos na semana que tiveram nota até 14 dias depois do contato. Mostra o que aconteceu, não prova que a compra veio do contato.</div>`;
+  sxLigaAbas(host);
+  host.querySelectorAll('[data-sxc]').forEach(b=> b.addEventListener('click', ()=> C[Number(b.dataset.sxc)].f()));
+  host.querySelectorAll('[data-sxr]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const r = L.find(x=> x.seller_id === Number(b.dataset.sxr)); sxRecado([r], 'Recado do especialista', ''); }));
+  host.querySelectorAll('[data-sxl]').forEach(tr=> tr.addEventListener('click', ()=>{ const v = L.find(x=> x.seller_id === Number(tr.dataset.sxl)); SX.vend = { seller_id:v.seller_id, vendedor:v.vendedor, tipo:v.tipo, vendido:null }; renderSexta(); }));
 }
 async function sxPainel(host){
   const r = SX.vend, h = new Date(), d = x=> diaLocal(x), ini = d(new Date(h.getFullYear(), h.getMonth(), 1)), fim = d(h);
