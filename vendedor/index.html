@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261210-114505">
+<meta name="app-versao" content="20261210-115415">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -849,6 +849,7 @@ function pintaVisita(){
     <div class="card" id="c-saida"><h3 style="font-size:1.15rem;margin-bottom:6px">Como foi?</h3><div class="opts col" id="r-res">${RES.map(([k, t, e]) => `<button class="opt" data-r="${k}"><span>${e}</span>${t}</button>`).join("")}</div>
       <div id="r-marcas" hidden><h3 id="r-marcas-t"></h3><div class="opts" id="r-marcas-l"></div></div>
       <div id="r-quando" hidden><h3>Voltar quando?</h3><div class="dd" id="r-dias"></div><p class="dica" id="r-dica-q">A visita já entra na sua rota do dia escolhido.</p></div>
+      <div id="r-div" hidden></div>
       <div id="r-foto" hidden><h3>Faltou a foto no check-in</h3><p class="muted" style="margin:4px 0 8px">Saindo, tire a fachada de fora, da calçada. Não fotografe pessoas. Se não der, pode fazer o check-out sem ela.</p>
         <input type="file" id="s-file" accept="image/*" capture="environment" hidden><button class="btn suave" id="s-btn" type="button">📷 Tirar foto na saída</button><img id="s-prev" class="foto" alt="" hidden></div>
       <div class="relato"><h3 style="font-size:1.15rem;margin:14px 0 4px">Conte como foi a visita</h3>
@@ -985,8 +986,24 @@ function ligaCheckout(){
     $("o-dica").textContent = !res ? "Escolha como foi e conte a visita para liberar." : curto ? "Toque num motivo ou conte o que aconteceu para liberar." : "Conte a visita, falando ou escrevendo, para liberar o check-out."; };
   $("r-obs").addEventListener("input", e => { try { localStorage.setItem(chave, e.target.value); } catch (er) {} libera(); });
   ligaVoz($("r-voz"), $("r-obs"), $("r-voz-d"), chave);
-  $("r-res").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { res = b.dataset.r; $("r-res").querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); $("r-quando").hidden = !VOLTA_EM.includes(res); trocouResultado(); pintaMarcas(); libera(); }));
+  // no pedido, quem vendeu pode dividir a comissão com um interno, com justificativa (vale a partir de 14/12)
+  let temDiv = false;
+  if (Date.now() >= Date.parse("2026-12-14T00:00:00-03:00")) sb.rpc("crm_divisao_opcoes").then(({ data }) => {
+    const d = $("r-div"); if (!d || !data || !(data.pessoas || []).length) return; temDiv = true;
+    const est = 'style="width:100%;min-height:48px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;margin:0 0 8px"';
+    d.innerHTML = `<h3 style="margin-top:16px">Dividir a comissão deste pedido?</h3><select id="r-com" ${est}><option value="">Não, a comissão é minha</option>${data.pessoas.map(x => `<option value="${x.seller_id}">${esc(x.nome)}</option>`).join("")}</select>
+      <div id="r-div-mais" hidden><label>Parte dessa pessoa (%)<input id="r-pct" type="number" inputmode="numeric" min="1" max="99" value="50" ${est}></label>
+      <select id="r-mot" ${est}><option value="">Escolha a justificativa</option>${data.motivos.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("")}</select>
+      <input id="r-mot-obs" maxlength="300" placeholder="Detalhe (obrigatório em Outro motivo)" ${est}></div>`;
+    $("r-com").addEventListener("change", e => { $("r-div-mais").hidden = !e.target.value; });
+    d.hidden = res !== "pedido";
+  });
+  $("r-res").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { res = b.dataset.r; $("r-div").hidden = !temDiv || res !== "pedido"; $("r-res").querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); $("r-quando").hidden = !VOLTA_EM.includes(res); trocouResultado(); pintaMarcas(); libera(); }));
   $("o-ok").addEventListener("click", async () => {
+    const com = res === "pedido" && $("r-com") ? Number($("r-com").value) || 0 : 0;
+    const dv = com ? { p_pessoa:v.pessoa_id, p_com:com, p_pct:(Number($("r-pct").value) || 0) / 100, p_motivo:$("r-mot").value, p_obs:$("r-mot-obs").value.trim() || null } : null;
+    const falta = !dv ? "" : !dv.p_motivo ? "Escolha a justificativa da divisão." : dv.p_motivo === "outro" && !dv.p_obs ? "Descreva o motivo da divisão." : dv.p_pct <= 0 || dv.p_pct >= 1 ? "A parte da outra pessoa fica entre 1% e 99%." : "";
+    if (falta) { mostraErro("o-erro", falta); return; }
     const b = $("o-ok"); b.disabled = true; mostraErro("o-erro", ""); b.textContent = "Registrando…";
     let p = null; try { p = await posicao(); } catch (e) {}   // se não der a localização no check-out, o check-out vale mesmo assim
     let fotoFalhou = false;
@@ -1002,6 +1019,7 @@ function ligaCheckout(){
     if (volta && VOLTA_EM.includes(res)) { const { error: re } = await sb.rpc("app_adicionar_visita", { p_pessoa:v.pessoa_id, p_dia:volta });
       aviso = re ? "Visita encerrada, mas não consegui marcar o retorno: " + amigavel(re) : "Visita encerrada. Retorno marcado para " + dmx(volta) + "."; if (!re) S.sem = null; }
     if (fotoFalhou) aviso += " A foto não subiu.";
+    if (dv) { const { error: de } = await sb.rpc("crm_divisao_pedir", dv); aviso += de ? " A divisão não foi guardada: " + amigavel(de) : " Divisão guardada."; }
     S.depois = { pid:v.pessoa_id, nome:v.nome, tel:v.telefone, contato:v.contato, cot:res === "cotacao", dia:new Date().toLocaleDateString("sv-SE") };
     toast(aviso); tela("t-hoje"); desenhaLista(); carregaCotacoes(); window.scrollTo(0, 0);
   });
