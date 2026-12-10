@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-115349">
+<meta name="crm-versao" content="20261210-115553">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13217,7 +13217,7 @@ async function cmDetalhe(ini, fim){
   const TM = (tm && !tm.error && tm.data) || [], meu = (TM.find(t=> t.seller_id === CM.sel) || {}).tipo;
   const outros = TM.filter(t=> t.seller_id !== CM.sel && t.tipo !== meu), DV = ((dv && !dv.error && dv.data) || []).filter(d=> d.seller_id === CM.sel || d.com_seller === CM.sel);
   const vendas = [...new Set((data || []).map(r=> r.venda))].sort((a, b)=> b - a);
-  const podeDividir = (window._perfil && window._perfil.role === 'admin') || Date.now() >= Date.parse('2026-12-14T00:00:00-03:00');  // libera ao time na segunda
+  const podeDividir = true;  // liberado em 10/12 a pedido do Luiz
   const divisao = !podeDividir ? '' : `<div style="padding:8px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     ${vendas.length && outros.length ? `<b>Dividir a comissão</b> da venda <select id="cm-dv-venda" class="ca-inp" style="width:auto">${vendas.map(v=> `<option>${v}</option>`).join('')}</select>
     com <select id="cm-dv-com" class="ca-inp" style="width:auto">${outros.map(t=> `<option value="${t.seller_id}">${escapeHtml(t.nome)} (${t.tipo})</option>`).join('')}</select>
