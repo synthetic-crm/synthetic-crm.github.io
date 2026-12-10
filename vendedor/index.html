@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261210-115711">
+<meta name="app-versao" content="20261210-120056">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -1663,9 +1663,16 @@ function blPrimeira(){
     <p><b>Para que serve o app:</b> saber quem visitar, o que oferecer e guardar o que foi conversado, para chegar mais preparado e mais próximo de cada cliente.</p>
     <b>Como usar</b>
     <ol><li><b>Hoje:</b> a sua rota, com no mínimo ${MIN_DIA} visitas.</li><li><b>No cliente:</b> leia "Da última vez" e "O que oferecer".</li><li><b>Chegou:</b> check-in com a foto da fachada, tirada de fora.</li><li><b>Saiu:</b> diga como foi, fale o relato no microfone e faça o check-out.</li><li><b>Travou ou teve uma ideia:</b> toque em 💬 Sugestão.</li></ol>
-    <button class="btn ok" type="button">Começar</button><p class="dica">Esta tela aparece nas 3 primeiras vezes (${n + 1} de 3).</p></div>`;
+    ${instalarHtml()}<button class="btn ok" id="bv-ok" type="button">Começar</button><p class="dica">Esta tela aparece nas 3 primeiras vezes (${n + 1} de 3).</p></div>`;
   document.body.appendChild(f);
-  f.querySelector("button").addEventListener("click", () => f.remove());
+  $("bv-ok").addEventListener("click", () => f.remove());
+  { const b = $("bv-instala"); if (b) b.addEventListener("click", () => $("h-instala").click()); }
+}
+// como deixar o app na tela do celular; some para quem já abriu pelo ícone
+function instalarHtml(){
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
+  const ios = /iphone|ipad/i.test(navigator.userAgent);
+  return `<div class="aviso" style="margin:0 0 12px"><b>📲 Deixe o app na tela do celular</b><br>${ios ? "Abra no Safari, toque em Compartilhar (quadrado com seta) e em “Adicionar à Tela de Início”." : "Abra no Chrome, toque nos três pontinhos (⋮) e em “Adicionar à tela inicial” ou “Instalar app”."}${adiado ? `<button class="btn suave" id="bv-instala" type="button" style="margin-top:8px">Instalar agora</button>` : ""}</div>`;
 }
 
 /* ---------- abas de baixo ---------- */
