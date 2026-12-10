@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-115718">
+<meta name="crm-versao" content="20261210-121134">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -841,6 +841,7 @@
       <div class="pg" style="max-width:none">
         <div class="pg-head"><h2>💡 Sugestões de melhoria</h2><span class="sub">Ideias, problemas e pedidos para o sistema. Tudo fica registrado no histórico.</span></div>
         <div class="tb-aviso" style="margin:0 0 10px">📅 <b>Como funcionam as entregas:</b> A versão nova do sistema sai <b>toda segunda-feira</b>, com o que vocês sugeriram na semana anterior. O que é <b>urgente</b> (algo não funciona e impede usar o sistema) é resolvido em <b>até 48 horas</b>: marque "Urgente" ao enviar.</div>
+        <div id="sg-msg" hidden></div>
         <div class="es-box">
           <div class="sg-row" style="margin-bottom:8px"><span class="ql" style="margin:0">Registrando como</span><b id="sg-who" title="Nome do seu usuário no CRM"></b></div>
           <textarea id="sg-text" rows="4" placeholder="Escreva livremente, ou clique em 🎤 e narre a sua ideia. Dá para colar um print (Ctrl+V) ou arrastar arquivos para cá."></textarea>
@@ -8634,20 +8635,56 @@ document.addEventListener('click', e=>{ if(e.target.id==='pa-wa') pvWaDialog(); 
 
 // ---------- SUGESTÕES DE MELHORIA ----------
 const SG_STATUS = [['nova','Nova','#005071'],['em_analise','Em análise','#c8790b'],['aprovada','Aprovada','#149c6b'],['em_execucao','Em execução','#7b3fe4'],['concluida','Concluída','#2f9e57'],['rejeitada','Rejeitada','#c23636'],['depois','Deixar para depois','#8990a3']];
-const SG_TIPOS = {ideia:'Ideia nova', melhoria:'Melhoria', problema:'Problema / erro', duvida:'Dúvida'};
+const SG_TIPOS = {ideia:'Ideia nova', melhoria:'Melhoria', problema:'Problema / erro', duvida:'Dúvida', mensagem:'Resposta a mensagem'};
 const SG_TELAS = ['Resumo','Tabelas','Catálogo','Tab. média','Prazo','Parados','Comissões','Financeiro','Especialista','Apresentação','Carteira','Ficha do cliente','Hoje','Atender','Ranking de prioridade','Novo cliente','Painel','Mapa','Agenda','Base','Ata','Login / acesso','Outro'];
 const SG = { list:[], filter:'', q:'', rec:null, media:null, chunks:[], audioBlob:null, recording:false, files:[] };
 const sgLabel = (k)=> (SG_STATUS.find(s=>s[0]===k)||[k,k,'#666']);
 const SG_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function sgInit(){
   document.getElementById('sg-tela').innerHTML = '<option value="">Em qual tela? (opcional)</option>'+SG_TELAS.map(t=>`<option>${t}</option>`).join('');
-  document.getElementById('sg-tipo').innerHTML = Object.entries(SG_TIPOS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  document.getElementById('sg-tipo').innerHTML = Object.entries(SG_TIPOS).filter(([k])=> k !== 'mensagem').map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 }
 async function renderSugestoes(){
   const host = document.getElementById('sg-list'); if(!SG.list.length) host.innerHTML = '<div class="op-more">Carregando...</div>';
   const { data, error } = await sb.from('crm_sugestoes').select('*').order('created_at',{ascending:false}).limit(1000);
   if(error){ host.innerHTML = '<div class="op-more">Erro: '+escapeHtml(error.message)+'</div>'; return; }
-  SG.list = data||[]; sgDraw(); sgMarcaVistas();
+  SG.list = data||[]; sgDraw(); sgMarcaVistas(); msgPainel();
+}
+// ---------- MENSAGENS PARA O TIME DE CAMPO: saem pelo app, com OK e resposta de cada pessoa ----------
+async function msgPainel(){
+  const host = document.getElementById('sg-msg'); if(!host) return;
+  if(!['admin','master'].includes(perfilEfetivo())){ host.hidden = true; return; }
+  const { data, error } = await sb.rpc('crm_msg_painel'); host.hidden = false;
+  if(error){ host.innerHTML = `<div class="op-more">${escapeHtml(errAmigavel(error))}</div>`; return; }
+  const P = data.pessoas || [], M = data.mensagens || [];
+  const guarda = id=> { const e = host.querySelector(id); return e ? e.value : ''; }, t0 = guarda('#msg-tit'), x0 = guarda('#msg-txt');
+  host.innerHTML = `<div class="es-box"><h3 style="margin:0 0 4px">📨 Mensagem para o time de campo</h3>
+    <div class="sg-meta" style="margin-bottom:8px">Aparece no app de cada pessoa, que dá o OK ou responde. Cada um vê só a própria conversa.</div>
+    <input id="msg-tit" class="ca-inp" maxlength="120" placeholder="Título" style="width:100%;margin-bottom:6px">
+    <textarea id="msg-txt" class="ca-inp" maxlength="2000" rows="3" placeholder="Escreva a mensagem" style="width:100%"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0"><label><input type="checkbox" id="msg-todos" checked> <b>Todos</b></label>
+      ${P.map(p=> `<label><input type="checkbox" data-msgp="${p.seller_id}" checked> ${escapeHtml(p.nome)}${p.tem_acesso ? '' : ' <span class="sg-meta">(sem acesso ainda)</span>'}</label>`).join('')}</div>
+    <button class="om-save" id="msg-ok">Enviar pelo app</button></div>
+    ${M.map(m=> { const n = m.pessoas.length, ok = m.pessoas.filter(p=> p.ok_em).length, rs = m.pessoas.filter(p=> p.resposta).length;
+      return `<details class="es-box" style="margin-top:8px"><summary><b>${escapeHtml(m.titulo)}</b> <span class="sg-meta">${fmtDateTime(m.quando)} · ${ok} de ${n} deram OK${rs ? ' · ' + rs + (rs === 1 ? ' resposta' : ' respostas') : ''}</span></summary>
+        <div class="sg-text">${escapeHtml(m.texto).replace(/\n/g,'<br>')}</div>
+        ${m.pessoas.map(p=> `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>${escapeHtml(p.nome)}</b> <span class="sg-meta">${p.ok_em ? '✅ OK em ' + fmtDateTime(p.ok_em) : p.tem_acesso ? '⏳ aguardando' : '⏳ ainda sem acesso'}</span> <button class="om-cancel" data-msgr="${p.seller_id}" data-msgt="${escapeHtml(m.titulo)}">Escrever para ${escapeHtml((p.nome || '').split(' ')[0])}</button>${p.resposta ? `<div class="sg-rep">${escapeHtml(p.resposta).replace(/\n/g,'<br>')}</div>` : ''}${p.retorno ? `<div class="sg-resp"><b>Retorno:</b> ${escapeHtml(p.retorno)}</div>` : ''}</div>`).join('')}</details>`; }).join('')}`;
+  const tit = host.querySelector('#msg-tit'), txt = host.querySelector('#msg-txt'), caixas = [...host.querySelectorAll('[data-msgp]')], todos = host.querySelector('#msg-todos');
+  tit.value = t0; txt.value = x0;
+  todos.addEventListener('change', ()=> caixas.forEach(c=> c.checked = todos.checked));
+  caixas.forEach(c=> c.addEventListener('change', ()=> todos.checked = caixas.every(x=> x.checked)));
+  host.querySelectorAll('[data-msgr]').forEach(b=> b.addEventListener('click', ()=>{ caixas.forEach(c=> c.checked = c.dataset.msgp === b.dataset.msgr); todos.checked = false;
+    if(!tit.value) tit.value = ('Re: ' + b.dataset.msgt).slice(0, 120); host.scrollIntoView({ behavior:'smooth' }); txt.focus(); }));
+  host.querySelector('#msg-ok').addEventListener('click', async ev=>{
+    const ids = caixas.filter(c=> c.checked).map(c=> +c.dataset.msgp), b = ev.currentTarget;
+    if(!tit.value.trim() || !txt.value.trim()){ showToast('Escreva o título e a mensagem.'); return; }
+    if(!ids.length){ showToast('Marque pelo menos uma pessoa.'); return; }
+    if(!confirm(`Enviar para ${ids.length} ${ids.length === 1 ? 'pessoa' : 'pessoas'} pelo app?`)) return;
+    b.disabled = true;
+    const { data:n, error:e } = await sb.rpc('crm_msg_enviar', { p_sellers:ids, p_titulo:tit.value, p_texto:txt.value });
+    if(e){ b.disabled = false; showToast(errAmigavel(e)); return; }
+    tit.value = ''; txt.value = ''; showToast(`Mensagem enviada para ${n} ${n === 1 ? 'pessoa' : 'pessoas'}.`); uso('clique', 'mensagem ao time enviada', { pessoas:n }); msgPainel();
+  });
 }
 function sgIco(t){ return /^video\//.test(t||'')?'🎬':/^audio\//.test(t||'')?'🎧':'📄'; }
 function sgDraw(){
