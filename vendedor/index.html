@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261210-115603">
+<meta name="app-versao" content="20261210-115711">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -235,6 +235,9 @@
   #av-fundo{ position:fixed; inset:0; z-index:80; background:rgba(15,31,42,.72); display:flex; align-items:center; justify-content:center; padding:18px; }
   #av-fundo .card{ max-width:440px; width:100%; margin:0; border-top:6px solid var(--accent); max-height:90vh; overflow:auto; }
   #av-fundo h2{ font-size:1.35rem; margin:0 0 10px; } #av-fundo p{ white-space:pre-wrap; margin:0 0 16px; font-size:1.05rem; line-height:1.45; }
+  #bv-fundo{ position:fixed; inset:0; z-index:90; background:rgba(15,31,42,.72); display:flex; align-items:center; justify-content:center; padding:14px; }
+  #bv-fundo .card{ max-width:520px; width:100%; margin:0; border-top:6px solid var(--accent); max-height:92vh; overflow:auto; }
+  #bv-fundo h2{ font-size:1.35rem; margin:0 0 10px; } #bv-fundo p{ margin:0 0 10px; line-height:1.4; } #bv-fundo ol{ margin:6px 0 14px; padding-left:20px; line-height:1.4; } #bv-fundo li{ margin-bottom:5px; } #bv-fundo .dica{ margin:8px 0 0; text-align:center; }
   /* pedidos lidos do Fácil123 e lembrete enxuto */
   #h-erp{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; background:#e9f7d6; color:#173d06; border-radius:14px; padding:12px 14px; margin:10px 0; font:inherit; font-weight:700; cursor:pointer; min-height:48px; }
   #h-erp small{ display:block; font-weight:500; opacity:.8; } #h-erp .grow{ flex:1; }
@@ -495,7 +498,7 @@ $("a-ok").addEventListener("change", e => { $("a-btn").disabled = !e.target.chec
 $("a-btn").addEventListener("click", async () => {
   const { error } = await sb.rpc("app_aceitar", { p_versao:VERSAO_ACEITE });
   if (error) { mostraErro("a-erro", amigavel(error)); return; }
-  S.eu.aceite = true; abreHoje();
+  S.eu.aceite = true; abreHoje(); blPrimeira();
 });
 const soVer = () => !!(S.seller && S.seller !== S.eu.seller_id);
 
@@ -1650,7 +1653,20 @@ async function blCarregaLista(){
   el.innerHTML = (data || []).map(r => `<div class="sug"><b>${esc(r.texto.length > 140 ? r.texto.slice(0, 140) + "…" : r.texto)}</b><div class="muted" style="font-size:.85rem">${esc(dmx(String(r.created_at).slice(0, 10)))} · ${esc(r.status || "")}</div>${r.resposta ? `<div class="r">${esc(r.resposta)}</div>` : ""}</div>`).join("") || '<p class="muted">Você ainda não enviou nada.</p>';
 }
 // primeira entrada: mostra a apresentação uma vez
-function blPrimeira(){ try { if (!localStorage.getItem("apres-v1")) { localStorage.setItem("apres-v1", "1"); setTimeout(() => blAbre("apres"), 600); } } catch (e) {} }
+// boas-vindas nas 3 primeiras aberturas de cada pessoa neste aparelho (pedido do Luiz, 10/12)
+function blPrimeira(){
+  if (!S.eu || S.interno || $("bv-fundo")) return;
+  const chave = "boas:" + (S.eu.seller_id || "gestao"); let n = 0;
+  try { n = Number(localStorage.getItem(chave)) || 0; if (n >= 3) return; localStorage.setItem(chave, n + 1); } catch (e) { return; }
+  const f = document.createElement("div"); f.id = "bv-fundo";
+  f.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="bv-t"><h2 id="bv-t">Bem-vindo, ${esc((S.eu.nome || "vendedor").split(" ")[0])}!</h2>
+    <p><b>Para que serve o app:</b> saber quem visitar, o que oferecer e guardar o que foi conversado, para chegar mais preparado e mais próximo de cada cliente.</p>
+    <b>Como usar</b>
+    <ol><li><b>Hoje:</b> a sua rota, com no mínimo ${MIN_DIA} visitas.</li><li><b>No cliente:</b> leia "Da última vez" e "O que oferecer".</li><li><b>Chegou:</b> check-in com a foto da fachada, tirada de fora.</li><li><b>Saiu:</b> diga como foi, fale o relato no microfone e faça o check-out.</li><li><b>Travou ou teve uma ideia:</b> toque em 💬 Sugestão.</li></ol>
+    <button class="btn ok" type="button">Começar</button><p class="dica">Esta tela aparece nas 3 primeiras vezes (${n + 1} de 3).</p></div>`;
+  document.body.appendChild(f);
+  f.querySelector("button").addEventListener("click", () => f.remove());
+}
 
 /* ---------- abas de baixo ---------- */
 document.querySelectorAll("#tabbar button").forEach(b => b.addEventListener("click", () => {
