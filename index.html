@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-144842">
+<meta name="crm-versao" content="20261210-160009">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -515,6 +515,7 @@
     <button data-perfis="gerente,master" class="nav-btn nav-membro" data-view="analitico" data-grupo="vendas" title="Analítico: os gráficos de vendas da empresa e de cada vendedor, ano contra ano e contra a inflação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Analítico</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="tabelas" data-grupo="produtos" title="Tabelas de preço 1 a 5 de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="9" x2="9" y2="21"></line></svg><span>Tabelas</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="catalogo" data-grupo="produtos" title="Catálogo oficial: quais produtos estão ativos e o que de fato está vendendo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><line x1="9" y1="7" x2="16" y2="7"></line><line x1="9" y1="11" x2="14" y2="11"></line></svg><span>Catálogo</span></button>
+    <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="vendtl" data-grupo="vendedores" title="Linha do tempo: cada vendedor mês a mês, com vendas, tabela média, prazo, visitas e ligações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="14" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="5" y1="18" x2="16" y2="18"></line></svg><span>Linha do tempo</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="tabmedia" data-grupo="vendedores" title="Tabela média: em que tabela cada vendedor está vendendo, contra a meta de 2,3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="20"></line><rect x="5" y="11" width="3" height="9"></rect><rect x="10.5" y="7" width="3" height="13"></rect><rect x="16" y="13" width="3" height="7"></rect><line x1="3" y1="10" x2="21" y2="10" stroke-dasharray="2 2"></line></svg><span>Tab. média</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="prazo" data-grupo="vendedores" title="Prazo médio: em quantos dias a Synthetic recebe, por vendedor e por gerência"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2.5"></path><path d="M9 2h6"></path></svg><span>Prazo</span></button>
     <button data-perfis="vendedor,supervisor,gerente,master" class="nav-btn nav-membro" data-view="parados" data-grupo="clientes" title="Clientes parados: quem comprava e está há mais de 90 dias sem comprar, por vendedor (lista da semana)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a7 7 0 0 1 11-5.7"></path><circle cx="18" cy="17" r="4"></circle><path d="M18 15v2l1.2 1.2"></path></svg><span>Parados</span></button>
@@ -559,6 +560,7 @@
     <div id="view-analitico" class="view"><div class="tb" id="an"></div></div>
     <div id="view-tabelas" class="view"><div class="tb" id="tb"></div></div>
     <div id="view-catalogo" class="view"><div class="tb" id="ct"></div></div>
+    <div id="view-vendtl" class="view"><div class="op-top" id="vl-top"></div><div id="vl-scroll"></div></div>
     <div id="view-tabmedia" class="view"><div class="tb" id="tm"></div></div>
     <div id="view-prazo" class="view"><div class="tb" id="pz"></div></div>
     <div id="view-parados" class="view"><div class="tb" id="pr"></div></div>
@@ -906,6 +908,16 @@
   .op-filters-more input{ cursor:text;}
   #op-range{ font-family:'IBM Plex Mono',monospace; font-size:11px;}
   #op-scroll{ overflow:auto; position:relative; --oplw:300px;}
+  #view-vendtl{ grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr); background:var(--bg);}
+  #view-vendtl:has(> .grp-abas){ grid-template-rows:auto auto 1fr;}
+  #vl-scroll{ overflow:auto; position:relative; --oplw:300px; background:var(--surface);}
+  #vl-top button.op-kpi{ border:1px solid transparent; cursor:pointer; font:inherit; font-size:12px;}
+  #vl-top button.op-kpi.on{ background:var(--brand); color:#fff;} #vl-top button.op-kpi.on b{ color:#fff;}
+  .vl-q{ position:absolute; top:1px; height:20px; border-radius:4px; font-size:10px; line-height:20px; text-align:center; white-space:nowrap; overflow:hidden; cursor:pointer; background:var(--surface-2); color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+  .vl-q.ruim{ background:rgba(200,121,11,.16); color:#8a5300; font-weight:600;}
+  .vl-q.at{ background:none; color:var(--ink-faint);}
+  .vl-acao{ color:var(--brand); font-weight:600;}
+  @media (max-width:720px){ #view-vendtl.active{ display:block; overflow-y:auto;} #vl-scroll{ overflow:visible;} }
   .op-inner{ position:relative; min-width:calc(var(--oplw) + 1080px);}
   .op-gridbg{ position:absolute; top:0; left:var(--oplw); right:0; bottom:0; background-image:var(--opgrid); pointer-events:none; z-index:0;}
   .op-row{ position:relative; z-index:1; display:flex; border-bottom:1px solid var(--border-soft);}
@@ -4021,6 +4033,7 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
     if(v === 'resumo') renderResumo();
     if(v === 'analitico') renderAnalitico();
     if(v === 'catalogo') renderCatalogo();
+    if(v === 'vendtl') renderVendTl();
     if(v === 'tabmedia') renderTabMedia();
     if(v === 'prazo') renderPrazo();
     if(v === 'parados') renderParados();
@@ -4111,11 +4124,11 @@ const ehGestao = ()=> ['admin','master','gerente','analista'].includes(perfilEfe
 // Sistema zerado (27/10/2026): o menu mostra só o que já foi reconstruído. As telas antigas continuam no código;
 // para trazer uma de volta, inclua a view aqui. MENU_ZERADO = false devolve o menu inteiro.
 const MENU_ZERADO = true;
-const MENU_ATIVO = { sobre:'*', sexta:'admin', interno:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
+const MENU_ATIVO = { sobre:'*', sexta:'admin', interno:'*', resumo:'admin,master,gerente,analista', tabelas:'*', catalogo:'*', vendtl:'*', tabmedia:'*', prazo:'*', parados:'*', comissoes:'admin,master', financeiro:'admin,master,gerente,analista', plano27:'admin', especialista:'admin', caixalucro:'admin', marcos:'admin', adm123:'admin', entregas:'admin', anprod:'admin', rota:'admin,master,gerente,vendedor,supervisor', leadscada:'admin,master,gerente,analista', appvendedor:'*', analitico:'admin,master,gerente,analista', operacao:'*', sugestoes:'*', equipe:'admin' };   // Carteira (o CRM) volta em 05/11/2026   // Sugestões nunca sai do menu (skill balao-e-sugestoes)
 // ---- Calendário de entregas (05/11/2026, regra do negócio: uma entrega por semana, na sexta) ----
 // Cada melhoria pronta tem uma chave em crm_liberacoes com a data de liberação. Até a data, só o Administrador vê (com borda roxa e 🔒);
 // no dia, aparece sozinha para o time e a faixa de versão nova avisa quem estiver com a aba aberta. Correção de erro nunca espera.
-const LIB_CHAVES = ['analitico', 'app-vendedor', 'evolucao-vendedor', 'graf-ano', 'ranking-anterior','periodo-junto','leadscada','periodo', 'pontos', 'ciclo', 'pacote', 'ajuda', 'fin-inad', 'export-cliente', 'fin-desc', 'fin-rel', 'nota', 'plano27', 'promo-bonif', 'carteira', 'rota', 'internos', 'time-interno', 'comissao-app'];
+const LIB_CHAVES = ['analitico', 'app-vendedor', 'evolucao-vendedor', 'graf-ano', 'ranking-anterior','periodo-junto','leadscada','periodo', 'pontos', 'ciclo', 'pacote', 'ajuda', 'fin-inad', 'export-cliente', 'fin-desc', 'fin-rel', 'nota', 'plano27', 'promo-bonif', 'carteira', 'rota', 'internos', 'time-interno', 'comissao-app', 'vend-linha'];
 const LIB = { pend:new Set(LIB_CHAVES), datas:{}, lista:null };   // até carregar (ou se falhar), tudo o que está no calendário fica guardado
 const libAdmin = ()=> !!(window._perfil && window._perfil.role === 'admin') && perfilEfetivo() === 'admin';
 const libLivre = k=> libAdmin() || !LIB.pend.has(k);
@@ -4123,7 +4136,7 @@ const libSoVoce = k=> libAdmin() && LIB.pend.has(k);
 const libRot = k=> { const d = LIB.datas[k]; return d ? 'sai ' + d.slice(8, 10) + '/' + d.slice(5, 7) : 'sem data'; };
 const svC = k=> libSoVoce(k) ? ' so-voce' : '';
 const svD = k=> libSoVoce(k) ? ` data-sv="${libRot(k)}" title="Só você vê: ${libRot(k)} para o time (tela Entregas)"` : '';
-const LIB_VIEW = { interno:['time-interno'], analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
+const LIB_VIEW = { vendtl:['vend-linha'], interno:['time-interno'], analitico:['analitico'], appvendedor:['app-vendedor'], leadscada:['leadscada'], operacao:['carteira'], plano27:['plano27'], rota:['rota'], financeiro:['fin-inad', 'nota', 'fin-desc', 'fin-rel'] };
 const SO_ADMIN_VIEW = { sexta:1, adm123:1, marcos:1, caixalucro:1, especialista:1, entregas:1, anprod:1, plano27:1 };
 const libPend = data=> new Set((data || []).map(x=> typeof x === 'string' ? x : Object.values(x)[0]));
 async function libCarrega(){
@@ -4170,7 +4183,7 @@ const NAV_GRUPOS = {
   vendas:{ t:'Vendas', m:[['resumo', 'Vendas do mês'], ['analitico', 'Analítico']] },
   especialista:{ t:'Central comercial', m:[['sexta', 'Minha estratégia'], ['especialista', 'Semana dos vendedores'], ['appvendedor', 'Campo e app'], ['caixalucro', 'Caixa e lucro'], ['adm123', 'Lançar no 123'], ['marcos', 'Linha do tempo'], ['plano27', 'Planejamento 2027'], ['anprod', 'Análise de produtos']] },
   clientes:{ t:'Clientes', m:[['operacao', 'Carteira (linha do tempo)'], ['parados', 'Parados há mais de 90 dias'], ['rota', 'Rotas da semana'], ['interno', 'Time interno'], ['leadscada', 'Leads do evento CADA']] },
-  vendedores:{ t:'Vendedores', m:[['tabmedia', 'Tabela média'], ['prazo', 'Prazo médio'], ['comissoes', 'Comissões']] },
+  vendedores:{ t:'Vendedores', m:[['vendtl', 'Linha do tempo'], ['tabmedia', 'Tabela média'], ['prazo', 'Prazo médio'], ['comissoes', 'Comissões']] },
   produtos:{ t:'Produtos', m:[['tabelas', 'Tabelas de preço'], ['catalogo', 'Catálogo e promoções']] } };
 const RAIL_ORDEM = {
   padrao:['sobre', 'g:especialista', 'g:vendas', 'g:clientes', 'g:vendedores', 'g:produtos', 'financeiro', 'entregas', 'sugestoes'],
@@ -9543,6 +9556,7 @@ const NOVIDADES = [
   { id:'evolucao-vendedor-2611', lib:'evolucao-vendedor', dia:'2026-11-26', tela:'resumo', titulo:'Evolução de cada vendedor', txt:'Pedido do CEO: ao abrir um vendedor (clicando na linha dele no ranking de Vendas ou na Tab. média), a primeira aba mostra a evolução dele: vendido mês contra o mesmo mês do ano passado, acumulado do ano contra a inflação e tabela média mês a mês.' },
   { id:'graf-ano-2611', lib:'graf-ano', dia:'2026-11-26', tela:'resumo', titulo:'Vendas ano contra ano e estimativa para fechar o ano', txt:'Em Vendas, o gráfico ganhou a opção "Ano contra ano": os 12 meses de cada ano lado a lado, com o total do ano passado, o vendido até hoje e uma estimativa para fechar o ano. A estimativa é uma conta simples (o vendido, mais a projeção do mês, mais o resto do ano no ritmo dos meses fechados), não uma previsão.' },
   { id:'ranking-anterior-2611', lib:'ranking-anterior', dia:'2026-11-26', tela:'resumo', titulo:'Ranking de ciclos e meses anteriores', txt:'Em Vendas, ao lado de "Ciclo 26 a 25" e "Mês corrido", uma lista escolhe o período do ranking: o atual ou qualquer um dos 12 anteriores. Os pontos, a tabela média e o botão de copiar para o grupo acompanham o período escolhido.' },
+  { id:'vend-linha-1412', lib:'vend-linha', dia:'2026-12-14', tela:'vendtl', titulo:'Vendedores na linha do tempo', txt:'Em Vendedores › Linha do tempo, cada vendedor aparece mês a mês com vendas, tabela média, prazo, visitas e ligações, no mesmo formato da carteira de clientes.' },
   { id:'periodo-junto-3011', lib:'periodo-junto', dia:'2026-11-30', tela:'tabmedia', titulo:'Tabela média e Prazo médio no mesmo período', txt:'Ao trocar o período em Vendedores › Tabela média, o Prazo médio abre no mesmo período (e o contrário), para comparar os dois sem ajustar duas vezes.' },
   { id:'leads-cada-2311', lib:'leadscada', dia:'2026-11-23', tela:'leadscada', titulo:'Leads quentes do evento CADA, por vendedor', txt:'Em Clientes › Leads: os contatos que passaram pelo estande no evento CADA (Câmbio Automático das Américas), já distribuídos pela região de cada vendedor, com o que oferecer e a abertura pronta para o WhatsApp. Marque "Já falei" quando contatar. O botão "Um arquivo, uma aba por vendedor" baixa a lista de cada um.' },
   { id:'periodo-2311', lib:'periodo', dia:'2026-11-23', tela:'tabmedia', titulo:'Escolha as datas na Tab. média e no Prazo', txt:'Pedido do Luis: além de Mês atual, Mês passado e Últimos 90 dias, agora dá para escolher "Escolher datas…" e informar o dia inicial e o final. Vale para a Tab. média, o Prazo e o botão Exportar por cliente, que baixa exatamente o período escolhido. A comparação "Antes" usa o período anterior, com a mesma duração.' },
@@ -9623,6 +9637,7 @@ const AB_TELAS = {
   operacao:['🗂️ Carteira', 'Cada cliente na linha do tempo, com compras, contatos e a ficha completa.', 'Para cuidar da carteira toda.'],
   parados:['🔁 Clientes parados', 'Quem comprava e está há mais de 90 dias sem comprar, por vendedor. Clique no cliente para ver o que ele levava e mandar a oferta no WhatsApp.', 'A lista da semana para ligar: os de 91 a 180 dias voltam mais fácil.'],
   rota:['🗺️ Rotas da semana', 'O roteiro de visitas de segunda a sexta, juntando os clientes mais próximos, com km e combustível.', 'Para planejar as visitas.'],
+  vendtl:['📆 Vendedores na linha do tempo', 'Cada vendedor mês a mês: o que vendeu, em que tabela, com que prazo, e as visitas e ligações. Os números do alto filtram; clique num mês para ver o que está por trás.', 'Para ver quem está caindo antes de o mês fechar.'],
   tabmedia:['🏷️ Tabela média', 'Em que tabela (1 a 5) cada vendedor está vendendo, contra a meta de 2,3, por gerência. Clique no vendedor para ver os pedidos.', 'Para conversar com o time sobre preço.'],
   prazo:['⏳ Prazo médio', 'Em quantos dias a Synthetic recebe, por vendedor e por gerência, contra a meta de 60 dias.', 'Para acompanhar o prazo das vendas.'],
   comissoes:['💰 Comissões', 'Quanto cada vendedor ganha no ciclo, item a item, pela faixa de desconto.', 'Para fechar o ciclo de comissão.'],
@@ -10407,6 +10422,139 @@ function vrSeta(v, a, maiorMelhor, fmt, lim){
 }
 function vrCel(v, a, maiorMelhor, fmt, lim){
   return a == null ? '<span class="vr-ant">—</span>' : `<span class="vr-ant">${fmt(a)}</span>${vrSeta(v, a, maiorMelhor, fmt, lim)}`;
+}
+// ---- Vendedores na linha do tempo (Luiz, 10/12/2026): o mesmo desenho da carteira de clientes, uma linha por vendedor ----
+const VL = { per:'ano', ordem:'atencao', f:'', busca:'', dados:null, chave:'', nav:null, resumo:null, rolar:true };
+try{ VL.resumo = localStorage.getItem('vl_resumo'); }catch(_){}
+const VL_SINAL = { queda:['📉', 'em queda', 'Último mês fechado menor que 80% da média dos 3 anteriores', 'Entender a queda de vendas'],
+  semvenda:['∅', 'sem venda no mês', 'Nenhuma venda no mês atual', 'Falar hoje: nenhuma venda no mês'],
+  tabela:['🏷', 'abaixo da tabela 2,3', 'Tabela média abaixo de 2,3 no mês', 'Combinar a tabela mínima de 2,3'],
+  prazo:['⏱', 'prazo acima de 60 dias', 'Prazo médio acima de 60 dias no mês', 'Reduzir o prazo para até 60 dias'],
+  visita:['📍', 'sem check-in há 7 dias', 'Vendedor externo sem visita registrada no app nos últimos 7 dias', 'Cobrar o check-in das visitas'] };
+const vlYm = d=> d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const vlK = v=> v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + 'M' : v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits:v < 1e5 ? 1 : 0 }) + 'k' : Math.round(v).toString();
+const vlN = (v, c)=> v == null ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits:c, maximumFractionDigits:c });
+function vlMeses(){
+  const h = new Date(), a = h.getFullYear();
+  const [y, m, n] = VL.per === 'ano' ? [a, 0, 12] : VL.per === 'ant' ? [a - 1, 0, 12] : [a, h.getMonth() - 11, 12];
+  return Array.from({ length:n }, (_, i)=>{ const d = new Date(y, m + i, 1); return { d, ym:vlYm(d), nome:OP_MESES[d.getMonth()], aa:String(d.getFullYear()).slice(2), l:i * 100 / n, w:100 / n }; });
+}
+// soma um conjunto de células (mês de um vendedor, ou o time num mês); tabela e prazo pesam pelo valor que tem o dado
+function vlSoma(L){
+  const t = { v:0, p:0, c:0, n:0, vis:0, lig:0, ct:0, cp:0, st:0, sp:0, q:0 };
+  L.forEach(x=>{ if(!x) return; ['v', 'p', 'c', 'n', 'vis', 'lig'].forEach(k=> t[k] += Number(x[k] || 0));
+    if(x.tm != null && x.ct){ t.ct += Number(x.ct); t.st += Number(x.tm) * Number(x.ct); }
+    if(x.pz != null && x.cp){ t.cp += Number(x.cp); t.sp += Number(x.pz) * Number(x.cp); }
+    if(Number(x.v) > 0) t.q++; });
+  t.tm = t.ct ? t.st / t.ct : null; t.pz = t.cp ? t.sp / t.cp : null;
+  t.pts = t.tm != null && t.pz > 0 ? t.v / 1000 * t.tm / t.pz : null;
+  return t;
+}
+function vlSinais(r){
+  const h = new Date(), m = k=> r.meses[vlYm(new Date(h.getFullYear(), h.getMonth() - k, 1))], at = m(0), s = [];
+  const val = k=> Number((m(k) || {}).v || 0), base = (val(2) + val(3) + val(4)) / 3;
+  if(!(val(0) > 0)) s.push('semvenda');
+  if(base > 0 && val(1) < .8 * base) s.push('queda');
+  const ref = val(0) > 0 ? at : m(1);
+  if(ref && ref.tm != null && Number(ref.tm) < TM.META) s.push('tabela');
+  if(ref && ref.pz != null && Number(ref.pz) > 60) s.push('prazo');
+  if(r.tipo === 'externo' && (!r.ultimo_checkin || (Date.now() - new Date(r.ultimo_checkin + 'T12:00:00').getTime()) / 864e5 > 7.5)) s.push('visita');
+  return s;
+}
+async function renderVendTl(){
+  const host = document.getElementById('vl-scroll'), top = document.getElementById('vl-top'); if(!host) return;
+  // os sinais olham os últimos 5 meses, então a consulta começa antes do período quando preciso
+  const M = vlMeses(), h = new Date(), recuo = new Date(h.getFullYear(), h.getMonth() - 4, 1);
+  const ini = M[0].d < recuo || VL.per === 'ant' ? M[0].d : recuo, fim = h, chave = VL.per;
+  if(!VL.dados || VL.chave !== chave){
+    top.innerHTML = ''; host.innerHTML = '<div class="tb-rodape" style="padding:16px 24px">Montando a linha do tempo do time…</div>';
+    const ymdD = d=> vlYm(d) + '-' + String(d.getDate()).padStart(2, '0');
+    const { data, error } = await sb.rpc('crm_vendedores_timeline', { p_ini:ymdD(VL.per === 'ant' ? new Date(h.getFullYear() - 1, 0, 1) : ini), p_fim:ymdD(fim) });
+    if(error){ host.innerHTML = `<div class="tb-aviso" style="margin:16px">Não consegui montar a linha do tempo: ${escapeHtml(errAmigavel(error))}</div>`; return; }
+    VL.dados = (data || []).map(r=> ({ ...r, meses:r.meses || {}, nome:nomeBonito(r.vendedor) })); VL.chave = chave;
+    VL.dados.forEach(r=> r.sinais = r.tipo ? vlSinais(r) : []);
+  }
+  vlDesenha();
+}
+function vlDesenha(){
+  const host = document.getElementById('vl-scroll'), top = document.getElementById('vl-top'); if(!host || !VL.dados) return;
+  const M = vlMeses(), h = new Date(), ymH = vlYm(h);
+  const temTime = VL.dados.some(r=> r.tipo);
+  const time = VL.dados.filter(r=> (temTime ? r.tipo : true)), fora = VL.dados.filter(r=> temTime && !r.tipo && M.some(m=> Number((r.meses[m.ym] || {}).v) > 0));
+  const FILTRO = { externo:r=> r.tipo === 'externo', interno:r=> r.tipo === 'interno' };
+  Object.keys(VL_SINAL).forEach(k=> FILTRO[k] = r=> r.sinais.includes(k));
+  let L = VL.f === 'fora' ? fora : VL.f ? time.filter(FILTRO[VL.f]) : time;
+  const q = VL.busca.trim().toLowerCase(); if(q) L = L.filter(r=> r.nome.toLowerCase().includes(q));
+  const doPer = r=> vlSoma(M.map(m=> r.meses[m.ym])), mesAt = r=> vlSoma([r.meses[ymH]]);
+  const ORD = { atencao:(a, b)=> b.sinais.length - a.sinais.length || doPer(b).v - doPer(a).v,
+    vendido:(a, b)=> doPer(b).v - doPer(a).v, mes:(a, b)=> mesAt(b).v - mesAt(a).v, pontos:(a, b)=> (doPer(b).pts || 0) - (doPer(a).pts || 0),
+    tabela:(a, b)=> (doPer(a).tm ?? 99) - (doPer(b).tm ?? 99), prazo:(a, b)=> (doPer(b).pz ?? 0) - (doPer(a).pz ?? 0), nome:(a, b)=> a.nome.localeCompare(b.nome, 'pt-BR') };
+  L = [...L].sort(ORD[VL.ordem] || ORD.atencao);
+  VL.nav = { ids:L.map(r=> r.seller_id), nomes:Object.fromEntries(L.map(r=> [r.seller_id, r.nome])), info:{} };
+
+  const chip = (f, n, txt, tit)=> `<button type="button" class="op-kpi ${VL.f === f ? 'on' : ''}" data-vlf="${f}" title="${tit}"><b>${n}</b> ${txt}</button>`;
+  const noMes = vlSoma(time.map(r=> r.meses[ymH]));
+  const opt = (v, t, at)=> `<option value="${v}" ${v === at ? 'selected' : ''}>${t}</option>`;
+  top.innerHTML = `<div class="op-filters"><div class="op-kpis">
+      ${chip('', time.length, 'vendedores', 'Mostrar o time todo')}${temTime ? chip('externo', time.filter(FILTRO.externo).length, 'externos', 'Só o time externo') + chip('interno', time.filter(FILTRO.interno).length, 'internos', 'Só o time interno') : ''}
+      ${Object.entries(VL_SINAL).map(([k, [ic, t, tit]])=> chip(k, ic + ' ' + time.filter(FILTRO[k]).length, t, tit)).join('')}
+      ${fora.length ? chip('fora', fora.length, 'fora do time', 'Quem vendeu no período e não está na lista do time interno nem externo') : ''}
+      <span class="op-kpi" title="Soma do time no mês atual, até hoje"><b>${fmtMoney(noMes.v)}</b> no mês · tabela ${vlN(noMes.tm, 2)}</span></div>
+      <input id="vl-busca" placeholder="Buscar vendedor..." value="${escapeHtml(VL.busca)}" aria-label="Buscar vendedor">
+      <select id="vl-per" aria-label="Período">${opt('ano', 'Este ano', VL.per)}${opt('12m', 'Últimos 12 meses', VL.per)}${opt('ant', 'Ano passado', VL.per)}</select>
+      <select id="vl-ord" aria-label="Ordenar">${[['atencao', 'Quem precisa de atenção'], ['mes', 'Mais vendido no mês'], ['vendido', 'Mais vendido no período'], ['pontos', 'Maior pontuação'], ['tabela', 'Menor tabela média'], ['prazo', 'Maior prazo'], ['nome', 'Nome']].map(([v, t])=> opt(v, t, VL.ordem)).join('')}</select></div>`;
+
+  const n = M.length, cel = (m, txt, cls, tit)=> `<div class="op-sumcell ${cls || ''}" style="left:${m.l}%;width:${m.w}%"${tit ? ` title="${tit}"` : ''}>${txt}</div>`;
+  const tot = M.map(m=> m.ym > ymH ? null : vlSoma(L.map(r=> r.meses[m.ym])));
+  const linhaSoma = (rot, cor, f, cls)=> `<div class="op-sumrow"><div class="op-left"><span class="op-dot" style="background:${cor}"></span>${rot}</div><div class="op-right">${M.map((m, i)=>{ const t = tot[i], v = t ? f(t) : null; return cel(m, v == null || v === 0 ? '·' : v, (v == null || v === 0 ? 'z ' : '') + (cls || '')); }).join('')}</div></div>`;
+  const info = 'Em cada vendedor, a 1ª faixa é o vendido no mês e a 2ª é tabela média e prazo (laranja = fora da regra); clique num mês para ver o detalhe. Aqui em cima: soma dos vendedores que estão na lista abaixo (os filtros mudam os números). Tabela média e prazo pesam pelo valor vendido. Pontuação = vendido em R$ mil × tabela média ÷ prazo médio. O mês atual vai até hoje.';
+  const resumo = linhaSoma('Faturamento (R$)', '#0e9e82', t=> t.v ? vlK(t.v) : 0, 'money') + linhaSoma('Pedidos', '#005071', t=> t.p) + linhaSoma('Clientes atendidos', '#33668a', t=> t.c) + linhaSoma('Clientes novos', '#4d7fb8', t=> t.n)
+    + linhaSoma('Tabela média', '#d7aa42', t=> t.tm == null ? null : vlN(t.tm, 2)) + linhaSoma('Prazo médio (dias)', '#c8790b', t=> t.pz == null ? null : vlN(t.pz, 0)) + linhaSoma('Pontuação', '#7a4fc9', t=> t.pts == null ? null : vlN(t.pts, 1))
+    + linhaSoma('Vendedores que venderam', '#8a93ad', t=> t.q) + linhaSoma('Visitas com check-in', '#2f7d4f', t=> t.vis) + linhaSoma('Ligações registradas', '#b4485f', t=> t.lig);
+
+  const hojeL = (()=>{ const i = M.findIndex(m=> m.ym === ymH); if(i < 0) return ''; const dias = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(); return `<div class="op-today" style="left:${(i + h.getDate() / dias) * 100 / n}%"></div>`; })();
+  const linhas = L.map(r=>{
+    const max = Math.max(1, ...M.map(m=> Number((r.meses[m.ym] || {}).v || 0)));
+    const temAtiv = M.some(m=>{ const x = r.meses[m.ym]; return x && (x.vis || x.lig); });
+    let l1 = '', l2 = '', l3 = '';
+    M.forEach(m=>{ const x = r.meses[m.ym]; if(!x) return;
+      const pos = `left:calc(${m.l}% + 2px);width:calc(${m.w}% - 4px)`, v = Number(x.v || 0), tm = x.tm == null ? null : Number(x.tm), pz = x.pz == null ? null : Number(x.pz);
+      const tip = escapeHtml(`${m.nome.toLowerCase()}/${m.aa}${m.ym === ymH ? ' (até hoje)' : ''} · ${fmtMoney(v)} · ${x.p} pedidos · ${x.c} clientes (${x.n} novos)\nTabela média ${vlN(tm, 2)} · prazo ${vlN(pz, 0)} dias\n${x.vis} visitas com check-in · ${x.lig} ligações`);
+      const at = `data-sid="${r.seller_id}" data-ym="${m.ym}" title="${tip}"`;
+      if(v > 0){ const a = .22 + .78 * Math.min(1, v / max);
+        l1 += `<div class="buy${a < .5 ? ' lt' : ''}" ${at} style="${pos};background:rgba(${OP_BUY_RGB},${a.toFixed(2)})">${vlK(v)}</div>`;
+        l2 += `<div class="vl-q ${(tm != null && tm < TM.META) || (pz != null && pz > 60) ? 'ruim' : ''}" ${at} style="${pos}">${tm == null ? '—' : vlN(tm, 1)} · ${pz == null ? '—' : vlN(pz, 0) + 'd'}</div>`; }
+      if(x.vis || x.lig) l3 += `<div class="vl-q at" ${at} style="${pos}">${x.vis ? '📍' + x.vis : ''} ${x.lig ? '☎' + x.lig : ''}</div>`;
+    });
+    const a = mesAt(r), p = doPer(r);
+    const sinais = r.sinais.map(k=> `<span class="sit ${k === 'semvenda' || k === 'queda' ? 'parado' : 'em_risco'}" style="margin:0 4px 0 0" title="${VL_SINAL[k][2]}">${VL_SINAL[k][0]} ${VL_SINAL[k][1]}</span>`).join('');
+    const alt = temAtiv ? 84 : 66;
+    return `<div class="op-row"><div class="op-left" data-sid="${r.seller_id}" title="Clique para ver os produtos, os clientes e a evolução">
+        <div class="n">${escapeHtml(r.nome)} <span class="cli">${r.tipo ? r.tipo.toUpperCase() : 'FORA DO TIME'}</span></div>
+        <div class="m">${fmtMoney(a.v)} no mês · tabela ${vlN(a.tm, 2)} · ${a.pz == null ? 'prazo —' : vlN(a.pz, 0) + ' dias'} · ${vlK(p.v)} no período</div>
+        <div class="m">${sinais || '&nbsp;'}</div>
+        ${r.tipo ? `<div class="m vl-acao">→ ${r.sinais.length ? VL_SINAL[r.sinais[0]][3] : 'Manter o ritmo'}</div>` : ''}</div>
+      <div class="op-right" style="min-height:${alt + 10}px"><div class="op-lane" style="top:6px">${l1}</div><div class="op-lane" style="top:31px">${l2}</div>${temAtiv ? `<div class="op-lane" style="top:56px">${l3}</div>` : ''}${hojeL}</div></div>`;
+  }).join('');
+  // em tela baixa o resumo começa fechado, para a lista aparecer
+  const aberto = VL.resumo ? VL.resumo === '1' : window.innerHeight >= 760, rolagem = host.scrollLeft;
+  host.innerHTML = `<div class="op-inner" style="min-width:calc(var(--oplw) + ${n * OP_UNIT_PX}px)">
+    <div class="op-gridbg" style="background-image:linear-gradient(90deg,var(--border-soft) 1px,transparent 1px);background-size:${100 / n}% 100%"></div>
+    <div class="op-row op-head"><div class="op-left" id="vl-sumtg" style="cursor:pointer" title="Mostrar ou esconder o resumo">${aberto ? '▾' : '▸'} Resumo mensal <span class="info-ico" tabindex="0" title="${info}">ⓘ</span></div><div class="op-right" style="height:38px">${M.map(m=> `<div class="op-mh${m.ym === ymH ? ' cur' : ''}" style="left:${m.l}%;width:${m.w}%"><div class="op-mt"><span>${m.nome}<small>${m.aa}</small></span></div></div>`).join('')}</div></div>
+    <div class="op-sumbox">${aberto ? resumo : ''}</div>${linhas || '<div class="op-more">Nenhum vendedor com esse filtro.</div>'}</div>`;
+
+  // na primeira abertura a tela já rola até o mês atual
+  const iAt = M.findIndex(m=> m.ym === ymH);
+  host.scrollLeft = VL.rolar ? Math.max(0, (iAt < 0 ? n : iAt + 1) * OP_UNIT_PX + 300 - host.clientWidth) : rolagem; VL.rolar = false;
+  host.querySelector('#vl-sumtg').addEventListener('click', e=>{ if(e.target.closest('.info-ico')) return; VL.resumo = aberto ? '0' : '1'; try{ localStorage.setItem('vl_resumo', VL.resumo); }catch(_){} vlDesenha(); });
+  top.querySelectorAll('[data-vlf]').forEach(b=> b.addEventListener('click', ()=>{ VL.f = VL.f === b.dataset.vlf ? '' : b.dataset.vlf; vlDesenha(); }));
+  top.querySelector('#vl-per').addEventListener('change', e=>{ VL.per = e.target.value; VL.rolar = true; renderVendTl(); });
+  top.querySelector('#vl-ord').addEventListener('change', e=>{ VL.ordem = e.target.value; vlDesenha(); });
+  top.querySelector('#vl-busca').addEventListener('input', e=>{ VL.busca = e.target.value; const pos = e.target.selectionStart; vlDesenha(); const i = document.getElementById('vl-busca'); i.focus(); i.setSelectionRange(pos, pos); });
+  host.onclick = e=>{ const el = e.target.closest('[data-sid]'); if(!el) return;
+    const sid = Number(el.dataset.sid), ym = el.dataset.ym || (VL.per === 'ant' ? M[n - 1].ym : ymH), [y, m] = ym.split('-').map(Number);
+    const ultimo = ym === ymH ? h.getDate() : new Date(y, m, 0).getDate();
+    vdDetalhe(sid, ym + '-01', ym + '-' + String(ultimo).padStart(2, '0'), OP_MESES[m - 1] + '/' + String(y).slice(2), 'tm', VL.nav); };
 }
 async function renderTabMedia(){
   const host = document.getElementById('tm'); if(!host) return;
