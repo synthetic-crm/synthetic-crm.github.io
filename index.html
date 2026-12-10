@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-113738">
+<meta name="crm-versao" content="20261210-114017">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13195,15 +13195,29 @@ function rsIr(alvo){
 async function cmDetalhe(ini, fim){
   const box = document.getElementById('cm-det'); if(!box) return;
   box.innerHTML = '<div class="tb-rodape" style="margin:8px 12px">Carregando os itens…</div>';
-  const { data, error } = await sb.rpc('crm_comissoes_itens', { p_ini:ini, p_fim:fim, p_seller:CM.sel });
+  const [{ data, error }, dv, tm] = await Promise.all([sb.rpc('crm_comissoes_itens', { p_ini:ini, p_fim:fim, p_seller:CM.sel }), sb.rpc('crm_comissao_divisoes', { p_ini:ini, p_fim:fim }), sb.rpc('crm_time_lista')]);
   if(error){ box.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
   const fx = ['', 'sem desconto', 'faixa 2', 'faixa 3', 'faixa 4', 'faixa 5', 'promoção'];
   const dt = s=> s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
-  box.innerHTML = `<div style="max-height:420px;overflow:auto;background:var(--surface-2, #f7f8fa)"><table class="tb-tab"><thead><tr><th>Venda</th><th>Data</th><th>Produto</th><th class="n">Qtd.</th><th class="n">Cadastro</th><th class="n">Vendido</th><th class="n">Desconto</th><th>Faixa</th><th class="n">%</th><th class="n">Comissão</th></tr></thead><tbody>
+  const TM = (tm && !tm.error && tm.data) || [], meu = (TM.find(t=> t.seller_id === CM.sel) || {}).tipo;
+  const outros = TM.filter(t=> t.seller_id !== CM.sel && t.tipo !== meu), DV = ((dv && !dv.error && dv.data) || []).filter(d=> d.seller_id === CM.sel || d.com_seller === CM.sel);
+  const vendas = [...new Set((data || []).map(r=> r.venda))].sort((a, b)=> b - a);
+  const podeDividir = (window._perfil && window._perfil.role === 'admin') || Date.now() >= Date.parse('2026-12-14T00:00:00-03:00');  // libera ao time na segunda
+  const divisao = !podeDividir ? '' : `<div style="padding:8px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    ${vendas.length && outros.length ? `<b>Dividir a comissão</b> da venda <select id="cm-dv-venda" class="ca-inp" style="width:auto">${vendas.map(v=> `<option>${v}</option>`).join('')}</select>
+    com <select id="cm-dv-com" class="ca-inp" style="width:auto">${outros.map(t=> `<option value="${t.seller_id}">${escapeHtml(t.nome)} (${t.tipo})</option>`).join('')}</select>
+    parte dessa pessoa <input id="cm-dv-pct" type="number" min="1" max="99" value="50" class="ca-inp" style="width:70px">% <button class="om-save" id="cm-dv-ok">Dividir</button>` : ''}
+    ${DV.map(d=> `<div style="width:100%">Venda ${d.venda}: ${cmR(d.valor)} (${cmP(d.pct)}%) de ${escapeHtml(d.vendedor)} para ${escapeHtml(d.com_nome || '')} <button class="om-cancel" data-desfaz="${d.venda}" data-de="${d.seller_id}">Desfazer</button></div>`).join('')}
+    <div class="tb-rodape" style="width:100%;margin:0">Quem vendeu leva a comissão inteira. A divisão é opcional, entre um interno e um externo.</div></div>`;
+  box.innerHTML = `${divisao}<div style="max-height:420px;overflow:auto;background:var(--surface-2, #f7f8fa)"><table class="tb-tab"><thead><tr><th>Venda</th><th>Data</th><th>Produto</th><th class="n">Qtd.</th><th class="n">Cadastro</th><th class="n">Vendido</th><th class="n">Desconto</th><th>Faixa</th><th class="n">%</th><th class="n">Comissão</th></tr></thead><tbody>
     ${(data || []).map(r=> `<tr><td>${r.venda}</td><td>${dt(r.data)}</td><td class="prod">${escapeHtml(r.codigo)} · ${escapeHtml(r.produto)}</td><td class="n">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
       <td class="n">${cmR(r.valor_cadastro)}</td><td class="n">${cmR(r.valor_venda)}</td><td class="n">${cmPctFmt(r.desconto)}</td>
       <td class="${r.faixa ? '' : 'vazio'}" title="${r.promocao ? escapeHtml('Venda dentro da promoção ' + r.promocao) : ''}">${r.faixa ? fx[r.faixa] : 'sem regra'}${r.promocao && r.faixa !== 6 ? ' <span class="ct-promo">promo</span>' : ''}</td><td class="n">${cmPctFmt(r.pct)}</td><td class="n">${cmR(r.comissao)}</td></tr>`).join('') || '<tr><td colspan="10" class="vazio">Nenhum item.</td></tr>'}
   </tbody></table></div>`;
+  const grava = async (venda, de, com, pct)=>{ const { error:er } = await sb.rpc('crm_comissao_dividir', { p_venda:venda, p_seller:de, p_com:com, p_pct:pct });
+    if(er){ showToast(errAmigavel(er)); return; } showToast(pct ? 'Comissão dividida.' : 'Divisão desfeita.'); renderComissoes(); };
+  box.querySelector('#cm-dv-ok')?.addEventListener('click', ()=> grava(Number(box.querySelector('#cm-dv-venda').value), CM.sel, Number(box.querySelector('#cm-dv-com').value), (Number(box.querySelector('#cm-dv-pct').value) || 0) / 100));
+  box.querySelectorAll('[data-desfaz]').forEach(b=> b.addEventListener('click', ()=> grava(Number(b.dataset.desfaz), Number(b.dataset.de), null, 0)));
 }
 
 
