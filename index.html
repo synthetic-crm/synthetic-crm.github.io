@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-121134">
+<meta name="crm-versao" content="20261210-124224">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11799,40 +11799,60 @@ function tiRegistrar(x, veioDoCampo){
 // ---------- FECHAMENTO DE SEXTA E PAINEL DO VENDEDOR (10/12/2026) ----------
 const SX = { semana:null, rows:null, vend:null };
 const sxPct = (f, p)=> p > 0 ? Math.round(f / p * 100) : null;
-const sxSelo = v=> v == null ? '<span class="vazio">—</span>' : `<span class="rt rt-${v >= 80 ? 'A' : v >= 50 ? 'C' : 'E'}">${v}%</span>`;
+const sxSelo = v=> v == null ? '<span class="vazio">—</span>' : `<span class="rt rt-${v >= 80 ? 'A' : v >= 50 ? 'C' : 'D'}">${v}%</span>`;
 const sxTipo = t=> t === 'externo' ? 'visitas' : 'ligações';
 async function renderSexta(){
   const host = document.getElementById('sx'); if(!host) return;
   if(!SX.semana) SX.semana = esSegunda(new Date());
   if(SX.vend) return sxPainel(host);
+  if(!SX.aba) SX.aba = 'externo';
+  const ext = SX.aba === 'externo', prox = esDia(SX.semana, 7);
   host.innerHTML = '<div class="tb-rodape">Somando a semana…</div>';
-  const [{ data, error }, es] = await Promise.all([sb.rpc('crm_sexta', { p_semana:SX.semana }), sb.rpc('crm_estrategia_ver', { p_semana:esDia(SX.semana, 7) })]);
-  const E = (es && !es.error && es.data) || { texto:'', atuais:35, parados:25, novos:15 };
+  const [{ data, error }, es] = await Promise.all([sb.rpc('crm_sexta', { p_semana:SX.semana }), sb.rpc(ext ? 'crm_estrategia_ext_ver' : 'crm_estrategia_ver', { p_semana:prox })]);
   if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
-  const V = SX.rows = data || [], prox = esDia(SX.semana, 7);
+  const E = (es && !es.error && es.data) || (ext ? { foco:'', ajuste:'', pendente:false } : { texto:'', atuais:35, parados:25, novos:15 });
+  SX.rows = data || [];
+  const V = SX.rows.filter(r=> r.tipo === SX.aba);
   const sem = V.filter(r=> !Number(r.prox_total)).length, aLib = V.filter(r=> Number(r.prox_total) && !r.prox_liberada).length;
-  const linha = r=>{ const pl = Number(r.planejado) || 0, ft = Number(r.feito) || 0, tot = Number(r.prox_total) || 0, min = Number(r.prox_min_dia) || 0, piso = r.tipo === 'externo' ? 6 : 15;
-    return `<tr class="vd-lin" data-sx="${r.seller_id}"><td class="prod">${escapeHtml(nomeBonito(r.vendedor))} <span class="vd-seta">›</span>${r.tem_login ? '' : '<div class="tb-rodape" style="margin:0">sem login</div>'}</td>
-      <td>${r.tipo === 'externo' ? 'Externo' : 'Interno'}</td><td class="n">${pl ? pl + ' ' + sxTipo(r.tipo) : '<span class="vazio">sem plano</span>'}</td><td class="n">${r.tipo === 'externo' ? ft : ft + (Number(r.ligacoes) ? ' <small>(' + r.ligacoes + ' ligações)</small>' : '')}</td>
-      <td class="n">${sxSelo(sxPct(ft, pl))}</td><td class="n">${fmtMoney(r.vendido || 0)}</td>
-      <td>${tot ? `${tot} ${sxTipo(r.tipo)}${min < piso ? ` <span class="rt rt-E" title="O mínimo é ${piso} por dia">dia com ${min}</span>` : ''} · ${r.prox_liberada ? '<span class="rt rt-A">liberada</span>' : 'prévia'}` : '<span class="vazio">a preparar</span>'}</td></tr>`; };
-  host.innerHTML = `<div class="tb-bar"><button class="cm-chip" id="sx-ant">‹ Semana anterior</button><b style="margin:0 8px">Semana de ${esDM(SX.semana)} a ${esDM(esDia(SX.semana, 4))}</b><button class="cm-chip" id="sx-prox">Próxima ›</button><span class="tb-esp"></span>
-      <button class="om-cancel" id="sx-gerar"${sem ? '' : ' disabled'}>1. Preparar a semana de ${esDM(prox)}${sem ? ' (' + sem + ')' : ''}</button><button class="om-save" id="sx-lib"${aLib ? '' : ' disabled'}>2. Liberar a semana${aLib ? ' (' + aLib + ')' : ''}</button></div>
-    <div class="tb-kpi" style="margin:0 0 12px"><small>Sua estratégia para o time interno · semana de ${esDM(prox)}</small>
-      <textarea id="sx-txt" class="ca-inp" rows="3" maxlength="2000" style="width:100%;margin:6px 0" placeholder="O foco da semana: produto, campanha, abordagem, o que falar para quem está parado e para quem é novo.">${escapeHtml(E.texto)}</textarea>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">Das 75 ligações: ${[['atuais', 'atuais'], ['parados', 'parados'], ['novos', 'novos']].map(([k, t])=> `<label><input id="sx-${k}" type="number" min="0" max="75" class="ca-inp" style="width:70px" value="${E[k]}"> ${t}</label>`).join('')}<span class="tb-esp" style="flex:1"></span><button class="om-save" id="sx-est">Salvar estratégia</button></div></div>
-    <div class="tb-wrap"><table class="tb-tab"><thead><tr><th>Vendedor</th><th>Time</th><th class="n">Planejado</th><th class="n">Feito</th><th class="n">Aderência</th><th class="n">Vendido na semana</th><th>Semana de ${esDM(prox)}</th></tr></thead><tbody>${V.map(linha).join('')}</tbody></table></div>
-    <div class="tb-rodape">Aderência: clientes planejados que foram atendidos na semana, mesmo em outro dia. Externo: de 6 a 10 visitas por dia. Interno: 15 ligações por dia no mínimo, cada conversa com resumo. Clique no nome para ver o painel.</div>`;
+  const dias = [0, 1, 2, 3, 4].map(k=> esDia(prox, k)), NOMES = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'];
+  // célula de um dia do externo: total e atuais-parados-novos; vermelho quando não fecha o mínimo 6 ou o 3-2-1
+  const celula = d=>{ if(!d) return '<td class="n"><span class="vazio">—</span></td>';
+    const falta = [d.n < 6 && 'menos de 6 visitas', d.n > 10 && 'mais de 10 visitas', d.a < 3 && 'menos de 3 atuais', d.p < 2 && 'menos de 2 parados', d.p + d.v < 3 && 'falta o novo (ou o 3º parado)'].filter(Boolean);
+    return `<td class="n" title="${d.n} visitas: ${d.a} atuais, ${d.p} parados, ${d.v} novos${falta.length ? ' · ' + falta.join(', ') : ''}"><span class="rt rt-${falta.length ? 'D' : 'A'}">${d.n}</span><div class="tb-rodape" style="margin:0">${d.a}-${d.p}-${d.v}</div></td>`; };
+  const linha = r=>{ const pl = Number(r.planejado) || 0, ft = Number(r.feito) || 0, tot = Number(r.prox_total) || 0, min = Number(r.prox_min_dia) || 0;
+    const ini = `<tr class="vd-lin" data-sx="${r.seller_id}"><td class="prod">${escapeHtml(nomeBonito(r.vendedor))} <span class="vd-seta">›</span>${r.tem_login ? '' : '<div class="tb-rodape" style="margin:0">sem login</div>'}</td>
+      <td class="n">${pl ? ft + ' de ' + pl : '<span class="vazio">sem plano</span>'}${!ext && Number(r.ligacoes) ? `<div class="tb-rodape" style="margin:0">${r.ligacoes} ligações</div>` : ''}</td><td class="n">${sxSelo(sxPct(ft, pl))}</td><td class="n">${fmtMoney(r.vendido || 0)}</td>`;
+    const estado = tot ? (r.prox_liberada ? '<span class="rt rt-A">liberada</span>' : 'prévia') : '<span class="vazio">a preparar</span>';
+    return ext ? ini + dias.map((_, k)=> celula(tot && r.prox_dias ? r.prox_dias[k] : null)).join('') + `<td>${estado}</td></tr>`
+      : ini + `<td>${tot ? `${tot} ligações${min < 15 ? ` <span class="rt rt-D" title="O mínimo é 15 por dia">dia com ${min}</span>` : ''} · ` : ''}${estado}</td></tr>`; };
+  const area = (id, rot, val, dica)=> `<label style="flex:1 1 320px;display:block"><div class="tb-rodape" style="margin:0">${rot}</div><textarea id="${id}" class="ca-inp" rows="2" maxlength="900" style="width:100%" placeholder="${dica}">${escapeHtml(val)}</textarea></label>`;
+  const estrategia = ext
+    ? `<div class="tb-kpi" style="margin:0 0 12px"><small>Sua estratégia para o time externo · semana de ${esDM(prox)}</small>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0">${area('sx-foco', 'Foco do mês', E.foco, 'O que o mês inteiro persegue: produto, linha, região, campanha.')}${area('sx-ajuste', 'Ajuste desta semana', E.ajuste, 'O que muda nesta semana: oferta, abordagem, quem priorizar.')}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="tb-rodape" style="margin:0;flex:1 1 320px">Em cada dia: 3 atuais, 2 parados e 1 novo (sem novo, mais um parado), mais 2 de maior valor por perto. Máximo 10.</div><button class="om-save" id="sx-est">Salvar estratégia</button></div></div>`
+    : `<div class="tb-kpi" style="margin:0 0 12px"><small>Sua estratégia para o time interno · semana de ${esDM(prox)}</small>
+        <textarea id="sx-txt" class="ca-inp" rows="3" maxlength="2000" style="width:100%;margin:6px 0" placeholder="O foco da semana: produto, campanha, abordagem, o que falar para quem está parado e para quem é novo.">${escapeHtml(E.texto)}</textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">Das 75 ligações: ${['atuais', 'parados', 'novos'].map(k=> `<label><input id="sx-${k}" type="number" min="0" max="75" class="ca-inp" style="width:70px" value="${E[k]}"> ${k}</label>`).join('')}<span style="flex:1"></span><button class="om-save" id="sx-est">Salvar estratégia</button></div></div>`;
+  const podeLib = aLib || (ext && E.pendente);
+  host.innerHTML = `<div class="tb-bar">${[['externo', 'Externo'], ['interno', 'Interno']].map(([k, t])=> `<button class="cm-chip${SX.aba === k ? ' on' : ''}" data-sxaba="${k}"${SX.aba === k ? ' style="background:var(--brand,#004f71);color:#fff"' : ''}>${t}</button>`).join('')}<button class="cm-chip" id="sx-ant">‹ Semana anterior</button><b style="margin:0 8px">Semana de ${esDM(SX.semana)} a ${esDM(esDia(SX.semana, 4))}</b><button class="cm-chip" id="sx-prox">Próxima ›</button><span class="tb-esp"></span>
+      <button class="om-cancel" id="sx-gerar"${sem ? '' : ' disabled'}>1. Preparar a semana de ${esDM(prox)}${sem ? ' (' + sem + ')' : ''}</button><button class="om-save" id="sx-lib"${podeLib ? '' : ' disabled'}>2. Liberar a semana${aLib ? ' (' + aLib + ')' : ''}</button></div>
+    ${estrategia}
+    <div class="tb-wrap"><table class="tb-tab"><thead><tr><th>Vendedor</th><th class="n">Feito nesta semana</th><th class="n">Aderência</th><th class="n">Vendido</th>${ext ? dias.map((d, k)=> `<th class="n">${NOMES[k]} ${esDM(d)}</th>`).join('') + '<th>Situação</th>' : `<th>Semana de ${esDM(prox)}</th>`}</tr></thead><tbody>${V.map(linha).join('')}</tbody></table></div>
+    <div class="tb-rodape">${ext ? 'Em cada dia: total de visitas e, embaixo, atuais-parados-novos. Vermelho quando não fecha o mínimo de 6 ou o 3-2-1. ' : '15 ligações por dia no mínimo, cada conversa com resumo. '}Aderência: clientes planejados atendidos na semana, mesmo em outro dia. Clique no nome para ver o painel.</div>`;
   const anda = d=>{ SX.semana = esDia(SX.semana, d); renderSexta(); };
-  host.querySelector('#sx-est').addEventListener('click', async ()=>{ const v = k=> Number(host.querySelector('#sx-' + k).value) || 0;
-    const { data:mud, error:er } = await sb.rpc('crm_estrategia_salvar', { p_semana:prox, p_texto:host.querySelector('#sx-txt').value, p_atuais:v('atuais'), p_parados:v('parados'), p_novos:v('novos') });
-    if(er){ showToast(errAmigavel(er)); return; } showToast(mud ? 'Salvo. A proporção mudou: clique em Preparar para montar a prévia dos internos.' : 'Estratégia salva.'); renderSexta(); });
+  const val = id=> host.querySelector('#' + id).value;
+  host.querySelectorAll('[data-sxaba]').forEach(b=> b.addEventListener('click', ()=>{ SX.aba = b.dataset.sxaba; renderSexta(); }));
+  host.querySelector('#sx-est').addEventListener('click', async ()=>{
+    const { data:mud, error:er } = ext ? await sb.rpc('crm_estrategia_ext_salvar', { p_semana:prox, p_foco:val('sx-foco'), p_ajuste:val('sx-ajuste') })
+      : await sb.rpc('crm_estrategia_salvar', { p_semana:prox, p_texto:val('sx-txt'), p_atuais:Number(val('sx-atuais')) || 0, p_parados:Number(val('sx-parados')) || 0, p_novos:Number(val('sx-novos')) || 0 });
+    if(er){ showToast(errAmigavel(er)); return; }
+    showToast(ext ? 'Estratégia salva. Ela chega ao time quando você liberar a semana.' : mud ? 'Salvo. A proporção mudou: clique em Preparar para montar a prévia dos internos.' : 'Estratégia salva.'); renderSexta(); });
   host.querySelector('#sx-ant').addEventListener('click', ()=> anda(-7));
   host.querySelector('#sx-prox').addEventListener('click', ()=> anda(7));
-  host.querySelector('#sx-gerar').addEventListener('click', async e=>{ e.target.disabled = true; const { data:n, error:er } = await sb.rpc('crm_semana_gerar', { p_semana:prox }); if(er){ showToast(errAmigavel(er)); e.target.disabled = false; return; } showToast('Prévia pronta para ' + n + ' vendedores.'); renderSexta(); });
-  host.querySelector('#sx-lib').addEventListener('click', e=>{
-    const box = dlgOpen(`<div class="om-title"><div><h3>Liberar a semana de ${esDM(prox)}</h3></div><button data-close>✕</button></div><div class="dlg-body">Os externos passam a ver a rota no app e os internos, a lista de ligações no sistema.</div><div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="sx-ok">Liberar</button></div>`);
-    box.querySelector('#sx-ok').addEventListener('click', async b=>{ b.target.disabled = true; const { data:r, error:er } = await sb.rpc('crm_semana_liberar', { p_semana:prox }); dlgClose(); if(er){ showToast(errAmigavel(er)); return; } showToast(`Liberado: ${r.externos} externos e ${r.internos} internos.`); renderSexta(); });
+  host.querySelector('#sx-gerar').addEventListener('click', async e=>{ e.target.disabled = true; const { data:n, error:er } = await sb.rpc('crm_semana_gerar', { p_semana:prox, p_tipo:SX.aba }); if(er){ showToast(errAmigavel(er)); e.target.disabled = false; return; } showToast('Prévia pronta para ' + n + ' vendedores.'); renderSexta(); });
+  host.querySelector('#sx-lib').addEventListener('click', ()=>{
+    const box = dlgOpen(`<div class="om-title"><div><h3>Liberar a semana de ${esDM(prox)}</h3></div><button data-close>✕</button></div><div class="dlg-body">${ext ? 'Os externos passam a ver a rota no app. A estratégia salva chega como mensagem e pede o OK de cada um.' : 'Os internos passam a ver a lista de ligações no sistema.'}</div><div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="sx-ok">Liberar</button></div>`);
+    box.querySelector('#sx-ok').addEventListener('click', async b=>{ b.target.disabled = true; const { data:r, error:er } = await sb.rpc('crm_semana_liberar', { p_semana:prox, p_tipo:SX.aba }); dlgClose(); if(er){ showToast(errAmigavel(er)); return; } showToast(ext ? `Liberado: ${r.externos} rotas e ${r.mensagens} mensagens.` : `Liberado: ${r.internos} internos.`); renderSexta(); });
   });
   host.querySelectorAll('[data-sx]').forEach(tr=> tr.addEventListener('click', ()=>{ SX.vend = V.find(r=> r.seller_id === Number(tr.dataset.sx)); renderSexta(); }));
 }
