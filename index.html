@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-141109">
+<meta name="crm-versao" content="20261210-141401">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11810,6 +11810,7 @@ async function renderSexta(){
   if(!SX.semana) SX.semana = esSegunda(new Date());
   if(SX.vend) return sxPainel(host);
   if(!SX.aba) SX.aba = 'externo';
+  if(SX.aba === 'linha') return sxLinha(host);
   const ext = SX.aba === 'externo', prox = esDia(SX.semana, 7);
   host.innerHTML = '<div class="tb-rodape">Somando a semana…</div>';
   const [{ data, error }, es, tm] = await Promise.all([sb.rpc('crm_sexta', { p_semana:SX.semana }), sb.rpc(ext ? 'crm_estrategia_ext_ver' : 'crm_estrategia_ver', { p_semana:prox }), ext ? sb.rpc('crm_estrategia_time') : Promise.resolve({ data:{} })]);
@@ -11844,7 +11845,7 @@ async function renderSexta(){
     ? `<div style="display:flex;gap:10px;flex-wrap:wrap">${area('sx-foco', 'Foco do mês', E.foco, 'O que o mês inteiro persegue: produto, linha, região, campanha.')}${area('sx-ajuste', 'Ajuste desta semana', E.ajuste, 'O que muda nesta semana: oferta, abordagem, quem priorizar.')}</div>`
     : `<div style="display:flex;gap:10px;flex-wrap:wrap">${area('sx-txt', 'Estratégia da semana', E.texto, 'O foco da semana: produto, campanha, abordagem, o que falar para quem está parado e para quem é novo.', 2000)}</div>
        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">Das 75 ligações: ${['atuais', 'parados', 'novos'].map(k=> `<label><input id="sx-${k}" type="number" min="0" max="75" class="ca-inp" style="width:70px" value="${E[k]}"> ${k}</label>`).join('')}</div>`;
-  host.innerHTML = `<div class="tb-bar">${[['externo', 'Externo'], ['interno', 'Interno']].map(([k, t])=> `<button class="cm-chip" data-sxaba="${k}"${SX.aba === k ? ' style="background:var(--brand,#004f71);color:#fff"' : ''}>${t}</button>`).join('')}<button class="cm-chip" id="sx-ant">‹ Semana anterior</button><b style="margin:0 8px">Semana de ${esDM(SX.semana)} a ${esDM(esDia(SX.semana, 4))}</b><button class="cm-chip" id="sx-prox">Próxima ›</button></div>
+  host.innerHTML = `<div class="tb-bar">${sxAbas()}<button class="cm-chip" id="sx-ant">‹ Semana anterior</button><b style="margin:0 8px">Semana de ${esDM(SX.semana)} a ${esDM(esDia(SX.semana, 4))}</b><button class="cm-chip" id="sx-prox">Próxima ›</button></div>
     ${passo(1, 'Escrever', 'para a semana de ' + esDM(prox))}${escrever}
     ${passo(2, 'Enviar', ext ? 'Em cada dia: 3 atuais, 2 parados e 1 novo (sem novo, mais um parado), de 6 a 10 visitas.' : '15 ligações por dia no mínimo, cada conversa com resumo.')}
     <div class="tb-bar">${sem ? `<button class="om-cancel" id="sx-gerar">Preparar ${ext ? 'rotas' : 'ligações'} (${sem})</button>` : ''}<button class="om-save" id="sx-lib">${aLib ? `Liberar a semana (${aLib}) e enviar` : 'Enviar ao time'}</button><button class="om-cancel" id="sx-est">Só salvar o texto</button></div>
@@ -11878,10 +11879,59 @@ async function renderSexta(){
   host.querySelectorAll('[data-recado]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); if(msg && msg.msgPara) msg.msgPara(Number(b.dataset.recado), 'Recado da semana'); }));
   host.querySelectorAll('[data-sx]').forEach(tr=> tr.addEventListener('click', ()=>{ SX.vend = V.find(r=> r.seller_id === Number(tr.dataset.sx)); renderSexta(); }));
 }
+const sxAbas = ()=> [['externo', 'Externo'], ['interno', 'Interno'], ['linha', 'Time na linha do tempo']].map(([k, t])=> `<button class="cm-chip" data-sxaba="${k}"${SX.aba === k ? ' style="background:var(--brand,#004f71);color:#fff"' : ''}>${t}</button>`).join('');
+const sxMesRot = m=> ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(String(m).slice(5, 7)) - 1] + '/' + String(m).slice(2, 4);
+const sxMil = v=> !v ? '—' : v >= 1000 ? Math.round(v / 1000).toLocaleString('pt-BR') + ' mil' : String(Math.round(v));
+// ritmo: o mês corrente contra a média dos 3 meses anteriores com venda do próprio vendedor, na proporção dos dias já passados
+function sxRitmo(meses){
+  const h = new Date(), frac = h.getDate() / new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate();
+  const ant = meses.slice(-4, -1).map(m=> Number(m.vendido)).filter(v=> v > 0);
+  return ant.length ? Number(meses[meses.length - 1].vendido) / (ant.reduce((t, v)=> t + v, 0) / ant.length * frac) : null;
+}
+async function sxLinha(host){
+  host.innerHTML = '<div class="tb-rodape">Montando a linha do tempo do time…</div>';
+  const { data, error } = await sb.rpc('crm_time_linha');
+  if(SX.aba !== 'linha' || SX.vend) return;
+  if(error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(error))}</div>`; return; }
+  const L = (data || []).map(v=> ({ ...v, ritmo:sxRitmo(v.meses), max:Math.max(1, ...v.meses.map(m=> Number(m.vendido))) }));
+  const F = { todos:['Todos', ()=> true], externo:['Externos', v=> v.tipo === 'externo'], interno:['Internos', v=> v.tipo === 'interno'], abaixo:['Abaixo do próprio ritmo', v=> v.ritmo != null && v.ritmo < .8] };
+  const desenha = ()=>{
+    const V = L.filter(F[SX.filtro || 'todos'][1]).sort((a, b)=> (a.ritmo == null ? 9 : a.ritmo) - (b.ritmo == null ? 9 : b.ritmo));
+    const meses = (L[0] && L[0].meses.map(m=> m.mes)) || [], tot = meses.map((_, k)=> V.reduce((t, v)=> t + Number(v.meses[k].vendido), 0));
+    const cel = (v, m, k)=>{ const x = Number(m.vendido), a = x ? .08 + .42 * x / v.max : 0;
+      return `<td class="n" style="background:rgba(0,79,113,${a.toFixed(2)});padding:6px 4px${k === 11 ? ';box-shadow:inset 0 0 0 2px var(--brand,#004f71)' : ''}" title="${sxMesRot(m.mes)}: ${fmtMoney(x)} · ${m.clientes} clientes · ${m.visitas} visitas">${sxMil(x)}${m.visitas ? `<div class="tb-rodape" style="margin:0">${m.visitas} vis.</div>` : ''}</td>`; };
+    host.innerHTML = `<div class="tb-bar">${sxAbas()}<span class="tb-esp"></span>${Object.entries(F).map(([k, [t, f]])=> `<button class="cm-chip" data-sxf="${k}"${(SX.filtro || 'todos') === k ? ' style="border-color:var(--brand,#004f71);font-weight:700"' : ''}>${t} <b>${L.filter(f).length}</b></button>`).join('')}</div>
+      <div class="tb-wrap"><table class="tb-tab"><thead><tr><th>Vendedor</th>${meses.map(m=> `<th class="n">${sxMesRot(m)}</th>`).join('')}<th class="n" title="Ativos · em risco · parados">Carteira</th></tr></thead><tbody>
+        <tr><td><b>Total (${V.length})</b></td>${tot.map(t=> `<td class="n"><b>${sxMil(t)}</b></td>`).join('')}<td></td></tr>
+        ${V.map(v=> `<tr class="vd-lin" data-sxl="${v.seller_id}"><td class="prod" style="white-space:nowrap">${escapeHtml(nomeBonito(v.vendedor))} <span class="vd-seta">›</span><div class="tb-rodape" style="margin:0">${v.tipo === 'externo' ? 'Externo' : 'Interno'} · ${v.ritmo == null ? 'sem histórico' : `<span class="rt rt-${v.ritmo >= 1 ? 'A' : v.ritmo >= .8 ? 'C' : 'D'}">${Math.round(v.ritmo * 100)}% do ritmo</span>`}</div></td>${v.meses.map((m, k)=> cel(v, m, k)).join('')}<td class="n" style="white-space:nowrap">${v.ativos} · ${v.risco} · ${v.parados}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="tb-rodape">Cor: quanto o mês pesa para o próprio vendedor. Ritmo: o mês atual, na proporção dos dias, contra a média dele nos 3 meses anteriores com venda. Em cima quem mais precisa de atenção. Clique no vendedor para ver tudo.</div>`;
+    host.querySelectorAll('[data-sxaba]').forEach(b=> b.addEventListener('click', ()=>{ SX.aba = b.dataset.sxaba; renderSexta(); }));
+    host.querySelectorAll('[data-sxf]').forEach(b=> b.addEventListener('click', ()=>{ SX.filtro = b.dataset.sxf; desenha(); }));
+    host.querySelectorAll('[data-sxl]').forEach(tr=> tr.addEventListener('click', ()=>{ const v = L.find(x=> x.seller_id === Number(tr.dataset.sxl)); SX.vend = { seller_id:v.seller_id, vendedor:v.vendedor, tipo:v.tipo, vendido:null }; renderSexta(); }));
+  };
+  desenha();
+}
+function sxFicha(host, r, D){
+  const M = D.meses || [], K = D.carteira || {}, max = Math.max(1, ...M.map(m=> Number(m.vendido)));
+  const SIT = { ativo:'ativo', novo:'novo', em_risco:'em risco', parado:'parado' };
+  const tab = (cab, linhas, vazio)=> `<div class="tb-scroll"><table class="tb-tab"><thead><tr>${cab}</tr></thead><tbody>${linhas || `<tr><td colspan="6" class="vazio">${vazio}</td></tr>`}</tbody></table></div>`;
+  const barra = host.querySelector('.tb-bar');
+  barra.insertAdjacentHTML('afterend', `<div class="tb-bar" style="gap:14px"><span>✉️ ${D.email ? escapeHtml(D.email) : 'sem e-mail cadastrado'}</span><label>Admissão: <input type="date" id="sx-adm" class="ca-inp" value="${D.admissao || ''}"></label><span class="tb-rodape" style="margin:0">primeira venda no sistema: ${D.primeira_venda ? fmtDate(D.primeira_venda) : '—'}</span></div>`);
+  host.insertAdjacentHTML('beforeend', `<h3 class="mk-mes">Mês a mês (12 meses)</h3>
+    ${tab('<th>Mês</th><th style="width:30%"></th><th class="n">Vendido</th><th class="n">Pedidos</th><th class="n">Clientes</th><th class="n">Unidades</th><th class="n">Visitas</th><th class="n" title="Em linha reta entre um check-in e o seguinte, no mesmo dia">Km</th>',
+      M.slice().reverse().map(m=> `<tr><td>${sxMesRot(m.mes)}</td><td><div style="height:8px;border-radius:4px;background:var(--brand,#004f71);width:${Math.round(100 * m.vendido / max)}%"></div></td><td class="n">${fmtMoney(m.vendido)}</td><td class="n">${m.pedidos}</td><td class="n">${m.clientes}</td><td class="n">${fmtNum(m.unidades)}</td><td class="n">${m.visitas}</td><td class="n">${m.km}</td></tr>`).join(''), 'Sem movimento.')}
+    <h3 class="mk-mes">Carteira: ${K.total || 0} clientes · ${K.ativos || 0} ativos · ${K.risco || 0} em risco · ${K.parados || 0} parados · ${K.sem_compra || 0} sem compra</h3>
+    ${tab('<th>Os que mais compraram em 12 meses</th><th>Cidade</th><th>Situação</th><th class="n">Pedidos</th><th class="n">Valor</th>', (D.clientes || []).map(c=> `<tr><td>${escapeHtml(c.nome || '')}</td><td>${escapeHtml(c.cidade || '—')}</td><td>${SIT[c.situacao] || '—'}${c.dias != null ? ` · há ${c.dias} dias` : ''}</td><td class="n">${c.pedidos}</td><td class="n">${fmtMoney(c.valor)}</td></tr>`).join(''), 'Nenhuma venda em 12 meses.')}
+    <h3 class="mk-mes">Produtos (12 meses)</h3>
+    ${(D.familias || []).length > 1 ? tab('<th>Tipo</th><th class="n">Produtos</th><th class="n">Unidades</th><th class="n">Valor</th>', D.familias.map(f=> `<tr><td>${escapeHtml(f.familia)}</td><td class="n">${f.produtos}</td><td class="n">${fmtNum(f.unidades)}</td><td class="n">${fmtMoney(f.valor)}</td></tr>`).join(''), '') : ''}
+    ${tab('<th>Os 10 que mais vendeu</th><th class="n">Unidades</th><th class="n">Valor</th>', (D.produtos || []).map(x=> `<tr><td>${escapeHtml(x.produto || '—')}</td><td class="n">${fmtNum(x.unidades)}</td><td class="n">${fmtMoney(x.valor)}</td></tr>`).join(''), 'Nenhum produto vendido em 12 meses.')}`);
+  host.querySelector('#sx-adm').addEventListener('change', async e=>{ const { error } = await sb.rpc('crm_vendedor_admissao_salvar', { p_seller:r.seller_id, p_data:e.target.value || null }); showToast(error ? errAmigavel(error) : 'Admissão salva.'); });
+}
 async function sxPainel(host){
   const r = SX.vend, h = new Date(), d = x=> diaLocal(x), ini = d(new Date(h.getFullYear(), h.getMonth(), 1)), fim = d(h);
   host.innerHTML = '<div class="tb-rodape">Montando o painel…</div>';
-  const [vs, tm, pz, cm] = await Promise.all([sb.rpc('crm_vendedor_semana', { p_seller:r.seller_id, p_semana:SX.semana }), sb.rpc('crm_tabela_media', { p_ini:ini, p_fim:fim }), sb.rpc('crm_prazo_medio', { p_ini:ini, p_fim:fim }), sb.rpc('crm_comissoes', { p_ini:ini, p_fim:fim })]);
+  const [vs, tm, pz, cm, ar] = await Promise.all([sb.rpc('crm_vendedor_semana', { p_seller:r.seller_id, p_semana:SX.semana }), sb.rpc('crm_tabela_media', { p_ini:ini, p_fim:fim }), sb.rpc('crm_prazo_medio', { p_ini:ini, p_fim:fim }), sb.rpc('crm_comissoes', { p_ini:ini, p_fim:fim }), sb.rpc('app_vendedor_area', { p_seller:r.seller_id })]);
   if(SX.vend !== r) return;
   if(vs.error){ host.innerHTML = `<div class="tb-aviso">${escapeHtml(errAmigavel(vs.error))}</div>`; return; }
   const de = q=> ((q && !q.error && q.data) || []).find(x=> x.seller_id === r.seller_id) || {};
@@ -11891,11 +11941,12 @@ async function sxPainel(host){
   const kpi = (t, v, s)=> `<div class="tb-kpi"><small>${t}</small><b>${v}</b><span>${s || ''}</span></div>`;
   host.innerHTML = `<div class="tb-bar"><button class="cm-chip" id="sx-volta">‹ Todos</button><b style="margin:0 8px">${escapeHtml(nomeBonito(r.vendedor))}</b><span class="tb-rodape" style="margin:0">${r.tipo === 'externo' ? 'Externo' : 'Interno'} · semana de ${esDM(SX.semana)}</span><span class="tb-esp"></span><button class="om-cancel" id="sx-aj">Ajustar a semana que vem</button></div>
     <div class="tb-kpis">${kpi('Aderência da semana', at.planejado ? sxPct(at.feito, at.planejado) + '%' : '—', `${at.feito || 0} de ${at.planejado || 0} ${sxTipo(r.tipo)}`)}
-      ${kpi('Vendido no mês', fmtMoney(T.valor || 0), 'na semana: ' + fmtMoney(r.vendido || 0))}${kpi('Comissão no mês', fmtMoney(C.comissao || 0), 'até hoje')}
+      ${kpi('Vendido no mês', fmtMoney(T.valor || 0), r.vendido == null ? '' : 'na semana: ' + fmtMoney(r.vendido))}${kpi('Comissão no mês', fmtMoney(C.comissao || 0), 'até hoje')}
       ${kpi('Pontuação no mês', pts == null ? '—' : n1(pts), `tabela média ${tmv ? tmv.toLocaleString('pt-BR', { maximumFractionDigits:2 }) : '—'} · prazo ${pzv ? Math.round(pzv) + ' dias' : '—'}`)}
       ${kpi('Clientes ativos', (K.ativo || 0) + (K.novo || 0), `${K.em_risco || 0} em risco`)}${kpi('Clientes parados', K.parado || 0, `${K.sem_compra || 0} sem compra`)}</div>
     <h3 class="mk-mes">Últimas 4 semanas</h3><div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Semana</th><th class="n">Planejado</th><th class="n">Feito</th><th class="n">Aderência</th></tr></thead><tbody>${S.map(w=> `<tr><td>${esDM(w.semana)}</td><td class="n">${w.planejado}</td><td class="n">${w.feito}</td><td class="n">${sxSelo(sxPct(w.feito, w.planejado))}</td></tr>`).join('')}</tbody></table></div>
     <h3 class="mk-mes">O que foi conversado na semana (${(D.conversas || []).length})</h3><div class="tb-scroll"><table class="tb-tab"><thead><tr><th>Quando</th><th>Cliente</th><th>Resultado</th><th>Resumo</th></tr></thead><tbody>${(D.conversas || []).map(c=> `<tr><td>${c.em ? new Date(c.em).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—'}</td><td>${escapeHtml(c.nome || '')}</td><td>${escapeHtml(({ pedido:'Pedido', cotacao:'Cotação', retorno:'Retorno', sem_interesse:'Sem interesse', nao_atendeu:'Não atendeu', estoque:'Estoque cheio' })[c.resultado] || c.resultado || '—')}</td><td style="white-space:normal">${escapeHtml(c.resumo || '—')}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Nada registrado nesta semana.</td></tr>'}</tbody></table></div>`;
+  if(ar && !ar.error && ar.data) sxFicha(host, r, ar.data);
   host.querySelector('#sx-volta').addEventListener('click', ()=>{ SX.vend = null; renderSexta(); });
   host.querySelector('#sx-aj').addEventListener('click', ()=>{ ESP.semana = esDia(SX.semana, 7); ESP.vend = { id:r.seller_id, nome:r.vendedor }; ESP.cand = null; ESP.sel = null; ESP.plano = null; ESP.res = null; document.querySelector('.nav-btn[data-view="especialista"]').click(); });
 }
