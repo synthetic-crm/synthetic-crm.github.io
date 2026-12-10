@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261210-115415">
+<meta name="app-versao" content="20261210-115603">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -986,9 +986,9 @@ function ligaCheckout(){
     $("o-dica").textContent = !res ? "Escolha como foi e conte a visita para liberar." : curto ? "Toque num motivo ou conte o que aconteceu para liberar." : "Conte a visita, falando ou escrevendo, para liberar o check-out."; };
   $("r-obs").addEventListener("input", e => { try { localStorage.setItem(chave, e.target.value); } catch (er) {} libera(); });
   ligaVoz($("r-voz"), $("r-obs"), $("r-voz-d"), chave);
-  // no pedido, quem vendeu pode dividir a comissão com um interno, com justificativa (vale a partir de 14/12)
+  // no pedido, quem vendeu pode dividir a comissão com um interno, com justificativa
   let temDiv = false;
-  if (Date.now() >= Date.parse("2026-12-14T00:00:00-03:00")) sb.rpc("crm_divisao_opcoes").then(({ data }) => {
+  sb.rpc("crm_divisao_opcoes").then(({ data }) => {
     const d = $("r-div"); if (!d || !data || !(data.pessoas || []).length) return; temDiv = true;
     const est = 'style="width:100%;min-height:48px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;margin:0 0 8px"';
     d.innerHTML = `<h3 style="margin-top:16px">Dividir a comissão deste pedido?</h3><select id="r-com" ${est}><option value="">Não, a comissão é minha</option>${data.pessoas.map(x => `<option value="${x.seller_id}">${esc(x.nome)}</option>`).join("")}</select>
