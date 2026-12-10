@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-162004">
+<meta name="crm-versao" content="20261210-162250">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -911,23 +911,26 @@
   #view-vendtl{ grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr); background:var(--bg);}
   #view-vendtl:has(> .grp-abas){ grid-template-rows:auto auto 1fr;}
   #vl-scroll{ overflow:auto; position:relative; --oplw:300px; background:var(--surface);}
-  #vl-top button.op-kpi{ border:1px solid transparent; cursor:pointer; font:inherit; font-size:12px;}
-  #vl-top button.op-kpi.on{ background:var(--brand); color:#fff;} #vl-top button.op-kpi.on b{ color:#fff;}
+  #view-vendtl > .grp-abas{ margin:0; padding:6px 16px 0; gap:6px;}
+  #view-vendtl > .grp-abas .cm-aba{ padding:3px 12px; font-size:12.5px;}
+  #view-vendtl .op-top{ padding:6px 16px; gap:0;}
+  #view-vendtl .op-filters select, #view-vendtl .op-filters input{ padding:4px 8px; font-size:12.5px;}
+  #view-vendtl .op-filters input{ width:180px;}
+  #view-vendtl .op-filters select.on{ border-color:var(--brand); background:var(--brand-soft); font-weight:600;}
   .vl-q{ position:absolute; top:1px; height:20px; border-radius:4px; font-size:10px; line-height:20px; text-align:center; white-space:nowrap; overflow:hidden; cursor:pointer; background:var(--surface-2); color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
   .vl-q.ruim{ background:rgba(200,121,11,.16); color:#8a5300; font-weight:600;}
-  .vl-q.at{ background:none; color:var(--ink-faint);}
   .vl-acao{ color:var(--brand); font-weight:600;}
-  .vl-cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;}
-  .vl-card{ border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 12px; background:var(--surface); display:flex; flex-direction:column; min-width:0;}
-  .vl-card small{ font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-faint);}
-  .vl-card b{ font-family:'Roboto Condensed',sans-serif; font-size:20px; color:var(--ink);}
-  .vl-card span{ font-size:11px; color:var(--ink-soft);}
   .vl-d{ font-size:10px; font-weight:600; color:var(--ink-faint); margin-left:3px;}
-  .vl-card .vl-d{ font-size:12px; text-transform:none; letter-spacing:0;}
   .vl-d.sobe{ color:var(--green);} .vl-d.cai{ color:var(--red);}
   #vl-scroll .op-sumcell{ white-space:nowrap; overflow:hidden;}
   #vl-scroll .op-sumcell.off{ color:#9fa4bb;}
   #vl-scroll .vl-emp .op-left{ font-weight:700;}
+  #vl-scroll .op-head .op-mt{ height:28px;} #vl-scroll .op-mt small{ display:inline; margin-left:2px;} #vl-scroll .op-mt span{ flex-direction:row; align-items:baseline;}
+  #vl-scroll .op-sumrow .op-right{ height:23px;}
+  #vl-scroll .op-sumrow .op-left em{ margin-left:auto; font-style:normal; font-weight:500; color:var(--ink-soft); font-family:'Roboto Condensed',sans-serif;}
+  #vl-scroll .op-row > .op-left[data-sid]{ padding:5px 12px;}
+  .vl-ic{ margin-left:4px; font-size:11px; cursor:help;}
+  .vl-mais{ position:sticky; left:0; display:block; width:var(--oplw); text-align:left; border:0; border-right:2px solid var(--border); background:var(--surface-2); padding:2px 12px; font:inherit; font-size:11px; color:var(--brand); cursor:pointer;}
   #vl-scroll .vl-tit .op-left{ font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); background:var(--surface-2);}
   #vl-scroll .vl-tit .op-right{ height:20px; background:var(--surface-2);}
   #vl-scroll .vl-tit{ min-height:20px;}
@@ -10441,15 +10444,15 @@ function vrCel(v, a, maiorMelhor, fmt, lim){
   return a == null ? '<span class="vr-ant">—</span>' : `<span class="vr-ant">${fmt(a)}</span>${vrSeta(v, a, maiorMelhor, fmt, lim)}`;
 }
 // ---- Vendedores na linha do tempo (Luiz, 10/12/2026): o mesmo desenho da carteira de clientes, uma linha por vendedor ----
-const VL = { per:'12', ordem:'vendido', f:'', busca:'', dados:null, dia:null, chave:'', nav:null, resumo:'1', exp:new Set(), rolar:true, irPara:null };
+const VL = { per:'12', ordem:'vendido', f:'', busca:'', dados:null, dia:null, chave:'', nav:null, resumo:'1', mais:false, exp:new Set(), rolar:true, irPara:null };
 try{ VL.resumo = localStorage.getItem('vl_resumo2') || '1'; VL.per = localStorage.getItem('vl_per') || '12'; }catch(_){}
 const VL_MES_PX = 104, VL_DIA_PX = 46;
 const VL_PERIODOS = [['3', 'Últimos 3 meses'], ['6', 'Últimos 6 meses'], ['12', 'Últimos 12 meses'], ['18', 'Últimos 18 meses'], ['24', 'Últimos 24 meses'], ['ano', 'Este ano'], ['ant', 'Ano passado']];
-const VL_SINAL = { queda:['📉', 'em queda', 'Último mês fechado menor que 80% da média dos 3 anteriores', 'Entender a queda de vendas'],
-  semvenda:['∅', 'sem venda no mês', 'Nenhuma venda no mês atual', 'Falar hoje: nenhuma venda no mês'],
-  tabela:['🏷', 'abaixo da tabela 2,3', 'Tabela média abaixo de 2,3 no mês', 'Combinar a tabela mínima de 2,3'],
-  prazo:['⏱', 'prazo acima de 60 dias', 'Prazo médio acima de 60 dias no mês', 'Reduzir o prazo para até 60 dias'],
-  visita:['📍', 'sem check-in há 7 dias', 'Vendedor externo sem visita registrada no app nos últimos 7 dias', 'Cobrar o check-in das visitas'] };
+const VL_SINAL = { queda:['📉', 'em queda', 'Último mês fechado menor que 80% da média dos 3 anteriores', 'Ver a queda'],
+  semvenda:['∅', 'sem venda no mês', 'Nenhuma venda no mês atual', 'Falar hoje'],
+  tabela:['🏷', 'abaixo da tabela 2,3', 'Tabela média abaixo de 2,3 no mês', 'Subir a tabela'],
+  prazo:['⏱', 'prazo acima de 60 dias', 'Prazo médio acima de 60 dias no mês', 'Encurtar o prazo'],
+  visita:['📍', 'sem check-in há 7 dias', 'Vendedor externo sem visita registrada no app nos últimos 7 dias', 'Cobrar check-in'] };
 const vlYm = d=> d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const vlK = v=> v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + 'M' : v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits:v < 1e5 ? 1 : 0 }) + 'k' : Math.round(v).toString();
 const vlN = (v, c)=> v == null ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits:c, maximumFractionDigits:c });
@@ -10542,23 +10545,10 @@ function vlDesenha(){
   VL.nav = { ids:L.map(r=> r.seller_id), nomes:Object.fromEntries(L.map(r=> [r.seller_id, r.nome])), info:{} };
 
   const opt = (v, t, at)=> `<option value="${v}" ${v === at ? 'selected' : ''}>${t}</option>`;
-  // cartões do alto: a empresa toda no mês atual, contra os mesmos dias do mês anterior, e o total do período escolhido
-  let cartoes = '';
-  if(temEmp){
-    const [at, ant] = vlComparado(ymH), per = M.map(m=> vlEmp(m.ym)).reduce((t, x)=> ({ v:t.v + x.v, p:t.p + x.p, co:t.co + x.co }), { v:0, p:0, co:0 });
-    const card = (rot, val, delta, pe, tit)=> `<div class="vl-card" title="${tit}"><small>${rot}</small><b>${val} ${delta}</b><span>${pe}</span></div>`;
-    cartoes = `<div class="vl-cards">
-      ${card('Vendido pela empresa no mês', fmtMoney(at.v), vlDelta(at.v, ant.v), 'no período: ' + fmtMoney(per.v), 'Todas as notas de venda, de todos os vendedores. A seta compara com os mesmos dias do mês anterior.')}
-      ${card('Ticket médio', at.tk == null ? '—' : fmtMoney(at.tk), vlDelta(at.tk, ant.tk), 'no período: ' + (per.p ? fmtMoney(per.v / per.p) : '—'), 'Valor médio de cada nota de venda.')}
-      ${card('Pedidos', at.p.toLocaleString('pt-BR'), vlDelta(at.p, ant.p), 'no período: ' + per.p.toLocaleString('pt-BR'), 'Notas de venda.')}
-      ${at.temCo ? card('Comissão calculada', fmtMoney(at.co), vlDelta(at.co, ant.co, 'neutro'), 'no período: ' + fmtMoney(per.co), 'Calculada pela tabela oficial, item a item, por mês do calendário (o pagamento segue o ciclo de 26 a 25). Não é o extrato do que foi pago.') : ''}
-    </div>`;
-  }
-  const chip = (f, n, txt, tit)=> `<button type="button" class="op-kpi ${VL.f === f ? 'on' : ''}" data-vlf="${f}" title="${tit}"><b>${n}</b> ${txt}</button>`;
-  top.innerHTML = `${cartoes}<div class="op-filters"><div class="op-kpis">
-      ${chip('', todos.length, 'vendedores', 'Todos os que venderam no período, do time ou não. A soma deles é o faturamento da empresa.')}${temTime ? chip('externo', time.filter(FILTRO.externo).length, 'externos', 'Só o time externo') + chip('interno', time.filter(FILTRO.interno).length, 'internos', 'Só o time interno') : ''}
-      ${Object.entries(VL_SINAL).map(([k, [ic, t, tit]])=> chip(k, ic + ' ' + time.filter(FILTRO[k]).length, t, tit)).join('')}
-      ${fora.length ? chip('fora', fora.length, 'fora do time', 'Quem vendeu no período e não está na lista do time interno nem externo') : ''}</div>
+  const mostrar = [['', `Todos (${todos.length})`], ...(temTime ? [['externo', `Externos (${time.filter(FILTRO.externo).length})`], ['interno', `Internos (${time.filter(FILTRO.interno).length})`]] : []),
+    ...Object.entries(VL_SINAL).map(([k, [ic, t]])=> [k, `${ic} ${t.charAt(0).toUpperCase() + t.slice(1)} (${time.filter(FILTRO[k]).length})`]), ...(fora.length ? [['fora', `Fora do time (${fora.length})`]] : [])];
+  top.innerHTML = `<div class="op-filters">
+      <select id="vl-f" aria-label="Quem mostrar" class="${VL.f ? 'on' : ''}">${mostrar.map(([v, t])=> opt(v, t, VL.f)).join('')}</select>
       <input id="vl-busca" placeholder="Buscar vendedor..." value="${escapeHtml(VL.busca)}" aria-label="Buscar vendedor">
       <select id="vl-per" aria-label="Quantos meses ver">${VL_PERIODOS.map(([v, t])=> opt(v, t, VL.per)).join('')}</select>
       <select id="vl-ord" aria-label="Ordenar">${[['vendido', 'Mais vendido no período'], ['mes', 'Mais vendido no mês'], ['atencao', 'Quem precisa de atenção'], ['pontos', 'Maior pontuação'], ['tabela', 'Menor tabela média'], ['prazo', 'Maior prazo'], ['nome', 'Nome']].map(([v, t])=> opt(v, t, VL.ordem)).join('')}</select></div>`;
@@ -10566,31 +10556,35 @@ function vlDesenha(){
   const pos = c=> `left:${c.l}%;width:${c.w}%`, cel = (c, txt, cls)=> `<div class="op-sumcell ${cls || ''}" style="${pos(c)}">${txt}</div>`;
   const vazio = v=> v == null || v === 0 || v === '';
   // uma linha do resumo: valor do mês (ou de cada dia, se o mês está aberto)
-  const linha = (rot, cor, doMes, doDia, cls)=> `<div class="op-sumrow ${cls || ''}"><div class="op-left"><span class="op-dot" style="background:${cor}"></span>${rot}</div><div class="op-right">${M.map(m=>
+  const linha = (rot, cor, doMes, doDia, cls, tot, tit)=> `<div class="op-sumrow ${cls || ''}"><div class="op-left"${tit ? ` title="${tit}"` : ''}><span class="op-dot" style="background:${cor}"></span>${rot}${tot ? `<em>${tot}</em>` : ''}</div><div class="op-right">${M.map(m=>
       m.aberto ? m.dias.map(d=>{ const v = doDia ? doDia(d.dia) : null; return cel(d, vazio(v) ? '·' : v, (vazio(v) ? 'z ' : '') + (d.off ? 'off' : '')); }).join('')
         : (()=>{ const v = doMes(m.ym); return cel(m, vazio(v) ? '·' : v, vazio(v) ? 'z' : ''); })()).join('')}</div></div>`;
   const E = (VL.dia && VL.dia.empresa) || {};
-  const linhaEmp = (rot, cor, campo, fmt, tom)=> linha(rot, cor,
+  const per = M.map(m=> vlEmp(m.ym)).reduce((t, x)=> ({ v:t.v + x.v, p:t.p + x.p, co:t.co + x.co }), { v:0, p:0, co:0 });
+  const linhaEmp = (rot, cor, campo, fmt, tom, tot, tit)=> linha(rot, cor,
       ym=>{ const [at, ant] = vlComparado(ym), v = at[campo]; return v ? `<span>${fmt(v)}</span>${vlDelta(v, ant[campo], tom)}` : null; },
-      dia=>{ const x = E[dia]; if(!x) return null; const v = campo === 'tk' ? (x.p ? x.v / x.p : null) : campo === 'pct' ? (x.co != null && x.v ? x.co / x.v * 100 : null) : x[campo]; return v ? fmt(Number(v)) : null; }, 'vl-emp');
+      dia=>{ const x = E[dia]; if(!x) return null; const v = campo === 'tk' ? (x.p ? x.v / x.p : null) : campo === 'pct' ? (x.co != null && x.v ? x.co / x.v * 100 : null) : x[campo]; return v ? fmt(Number(v)) : null; }, 'vl-emp', tot, tit);
   const soma = M.map(m=> vlSoma(L.map(r=> r.meses[m.ym]))), porMes = new Map(M.map((m, i)=> [m.ym, soma[i]]));
   const deMes = f=> ym=>{ const t = porMes.get(ym); return t ? f(t) : null; };
   const temCo = Object.values(E).some(x=> x.co != null);
   const titulo = t=> `<div class="op-sumrow vl-tit"><div class="op-left">${t}</div><div class="op-right"></div></div>`;
-  const resumo = (temEmp ? titulo('Empresa toda') + linhaEmp('Vendido (R$)', '#0e9e82', 'v', vlK) + linhaEmp('Pedidos', '#005071', 'p', v=> v.toLocaleString('pt-BR')) + linhaEmp('Ticket médio (R$)', '#4d7fb8', 'tk', vlK)
-        + (temCo ? linhaEmp('Comissão calculada (R$)', '#7a4fc9', 'co', vlK, 'neutro') + linhaEmp('Comissão sobre o vendido', '#9b7bd6', 'pct', v=> vlN(v, 2) + '%', 'neutro') : '') : '')
-    + titulo(`Vendedores da lista (${L.length})`)
-    + linha('Vendido (R$)', '#0e9e82', deMes(t=> t.v ? vlK(t.v) : null), dia=>{ const v = L.reduce((s, r)=> s + Number(((dias[r.seller_id] || {})[dia] || [0])[0]), 0); return v ? vlK(v) : null; })
-    + linha('Tabela média', '#d7aa42', deMes(t=> t.tm == null ? null : vlN(t.tm, 2))) + linha('Prazo médio (dias)', '#c8790b', deMes(t=> t.pz == null ? null : vlN(t.pz, 0))) + linha('Pontuação', '#33668a', deMes(t=> t.pts == null ? null : vlN(t.pts, 1)))
-    + linha('Clientes atendidos', '#8a93ad', deMes(t=> t.c)) + linha('Clientes novos', '#2f7d4f', deMes(t=> t.n)) + linha('Visitas com check-in', '#b4485f', deMes(t=> t.vis)) + linha('Ligações registradas', '#7d6a3a', deMes(t=> t.lig));
-  const info = 'Clique no nome do mês para abrir os dias. "Empresa toda" soma todas as notas de venda e não muda com os filtros; a seta compara com o mês anterior (no mês atual, com os mesmos dias). "Vendedores da lista" soma quem está abaixo. Tabela média e prazo pesam pelo valor vendido. Pontuação = vendido em R$ mil × tabela média ÷ prazo médio. Em cada vendedor, a 1ª faixa é o vendido e a 2ª é tabela média e prazo (laranja = fora da regra); clique para ver o detalhe.';
+  const vendidoLista = linha(VL.f || VL.busca ? `Vendido pelos filtrados (${L.length})` : 'Vendido pela lista', '#0e9e82', deMes(t=> t.v ? vlK(t.v) : null), dia=>{ const v = L.reduce((s, r)=> s + Number(((dias[r.seller_id] || {})[dia] || [0])[0]), 0); return v ? vlK(v) : null; });
+  const resumo = (temEmp ? linhaEmp('Vendido pela empresa', '#0e9e82', 'v', vlK, '', vlK(per.v), 'Todas as notas de venda. Ao lado, o total do período.')
+        + linhaEmp('Ticket médio', '#4d7fb8', 'tk', vlK, '', per.p ? vlK(per.v / per.p) : '', 'Valor médio de cada nota. Ao lado, a média do período.')
+        + (temCo ? linhaEmp('Comissão calculada', '#7a4fc9', 'co', vlK, 'neutro', vlK(per.co), 'Pela tabela oficial, item a item, por mês do calendário (o pagamento segue o ciclo de 26 a 25). Não é o extrato do que foi pago.') : '') : '')
+    + (VL.f || VL.busca || !temEmp ? vendidoLista : '')
+    + (VL.mais ? (temEmp ? linhaEmp('Pedidos', '#005071', 'p', v=> v.toLocaleString('pt-BR'), '', per.p.toLocaleString('pt-BR')) + (temCo ? linhaEmp('Comissão sobre o vendido', '#9b7bd6', 'pct', v=> vlN(v, 2) + '%', 'neutro') : '') : '')
+        + titulo(`Vendedores da lista (${L.length})`)
+        + linha('Tabela média', '#d7aa42', deMes(t=> t.tm == null ? null : vlN(t.tm, 2))) + linha('Prazo médio (dias)', '#c8790b', deMes(t=> t.pz == null ? null : vlN(t.pz, 0))) + linha('Pontuação', '#33668a', deMes(t=> t.pts == null ? null : vlN(t.pts, 1)))
+        + linha('Clientes atendidos', '#8a93ad', deMes(t=> t.c)) + linha('Clientes novos', '#2f7d4f', deMes(t=> t.n)) + linha('Visitas com check-in', '#b4485f', deMes(t=> t.vis)) + linha('Ligações registradas', '#7d6a3a', deMes(t=> t.lig)) : '')
+    + `<button type="button" class="vl-mais" id="vl-mais">${VL.mais ? '▴ menos indicadores' : '▾ mais indicadores'}</button>`;
+  const info = 'Clique no mês para abrir os dias. Os ícones ao lado do nome são os alertas. "Empresa toda" soma todas as notas de venda e não muda com os filtros; a seta compara com o mês anterior (no mês atual, com os mesmos dias). "Vendedores da lista" soma quem está abaixo. Tabela média e prazo pesam pelo valor vendido. Pontuação = vendido em R$ mil × tabela média ÷ prazo médio. Em cada vendedor, a 1ª faixa é o vendido e a 2ª é tabela média e prazo (laranja = fora da regra); clique para ver o detalhe.';
 
   const hojeL = (()=>{ const m = M.find(x=> x.ym === ymH); if(!m) return ''; const d = m.aberto ? m.dias[m.dias.length - 1] : null; const total = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(); return `<div class="op-today" style="left:${d ? d.l + d.w - .02 : m.l + m.w * h.getDate() / total}%"></div>`; })();
   const linhas = L.map(r=>{
     const meus = dias[r.seller_id] || {};
     const max = Math.max(1, ...M.map(m=> Number((r.meses[m.ym] || {}).v || 0))), maxDia = Math.max(1, ...Object.values(meus).map(x=> Number(x[0])));
-    const temAtiv = M.some(m=>{ const x = r.meses[m.ym]; return x && (x.vis || x.lig); });
-    let l1 = '', l2 = '', l3 = '';
+    let l1 = '', l2 = '';
     const barra = (c, v, mx, at)=>{ const a = .22 + .78 * Math.min(1, v / mx); return `<div class="buy${a < .5 ? ' lt' : ''}" ${at} style="left:calc(${c.l}% + 2px);width:calc(${c.w}% - 4px);background:rgba(${OP_BUY_RGB},${a.toFixed(2)})">${vlK(v)}</div>`; };
     M.forEach(m=>{ const x = r.meses[m.ym]; if(!x) return;
       const larga = `left:calc(${m.l}% + 2px);width:calc(${m.w}% - 4px)`, v = Number(x.v || 0), tm = x.tm == null ? null : Number(x.tm), pz = x.pz == null ? null : Number(x.pz);
@@ -10598,18 +10592,15 @@ function vlDesenha(){
       const at = `data-sid="${r.seller_id}" data-ym="${m.ym}" title="${tip}"`;
       if(m.aberto) m.dias.forEach(d=>{ const y = meus[d.dia]; if(!y) return; l1 += barra(d, Number(y[0]), maxDia, `data-sid="${r.seller_id}" data-dia="${d.dia}" title="${escapeHtml(d.dia.slice(8, 10) + '/' + d.dia.slice(5, 7) + ' · ' + fmtMoney(y[0]) + ' · ' + y[1] + ' pedidos · ' + y[2] + ' clientes')}"`); });
       else if(v > 0) l1 += barra(m, v, max, at);
-      if(v > 0) l2 += `<div class="vl-q ${(tm != null && tm < TM.META) || (pz != null && pz > 60) ? 'ruim' : ''}" ${at} style="${larga}">${tm == null ? '—' : vlN(tm, 1)} · ${pz == null ? '—' : vlN(pz, 0) + 'd'}</div>`;
-      if(x.vis || x.lig) l3 += `<div class="vl-q at" ${at} style="${larga}">${x.vis ? '📍' + x.vis : ''} ${x.lig ? '☎' + x.lig : ''}</div>`;
+      if(v > 0) l2 += `<div class="vl-q ${(tm != null && tm < TM.META) || (pz != null && pz > 60) ? 'ruim' : ''}" ${at} style="${larga}">${tm == null ? '—' : vlN(tm, 1)} · ${pz == null ? '—' : vlN(pz, 0) + 'd'}${x.vis ? ' 📍' + x.vis : ''}${x.lig ? ' ☎' + x.lig : ''}</div>`;
     });
     const a = mesAt(r), p = doPer(r);
-    const sinais = r.sinais.map(k=> `<span class="sit ${k === 'semvenda' || k === 'queda' ? 'parado' : 'em_risco'}" style="margin:0 4px 0 0" title="${VL_SINAL[k][2]}">${VL_SINAL[k][0]} ${VL_SINAL[k][1]}</span>`).join('');
-    const alt = temAtiv ? 84 : 66;
-    return `<div class="op-row"><div class="op-left" data-sid="${r.seller_id}" title="Clique para ver os produtos, os clientes e a evolução">
-        <div class="n">${escapeHtml(r.nome)} <span class="cli">${r.tipo ? r.tipo.toUpperCase() : 'FORA DO TIME'}</span></div>
-        <div class="m">${fmtMoney(a.v)} no mês · ticket ${a.p ? vlK(a.v / a.p) : '—'} · tabela ${vlN(a.tm, 2)} · ${vlK(p.v)} no período</div>
-        <div class="m">${sinais || '&nbsp;'}</div>
-        ${r.tipo ? `<div class="m vl-acao">→ ${r.sinais.length ? VL_SINAL[r.sinais[0]][3] : 'Manter o ritmo'}</div>` : ''}</div>
-      <div class="op-right" style="min-height:${alt + 10}px"><div class="op-lane" style="top:6px">${l1}</div><div class="op-lane" style="top:31px">${l2}</div>${temAtiv ? `<div class="op-lane" style="top:56px">${l3}</div>` : ''}${hojeL}</div></div>`;
+    const icones = r.sinais.map(k=> `<span class="vl-ic" title="${VL_SINAL[k][1]}: ${VL_SINAL[k][2]}">${VL_SINAL[k][0]}</span>`).join('');
+    const detalhe = escapeHtml(`${r.nome} · no mês ${fmtMoney(a.v)} · ticket ${a.p ? fmtMoney(a.v / a.p) : '—'} · tabela ${vlN(a.tm, 2)} · prazo ${vlN(a.pz, 0)} dias · no período ${fmtMoney(p.v)}\nClique para ver os produtos, os clientes e a evolução`);
+    return `<div class="op-row"><div class="op-left" data-sid="${r.seller_id}" title="${detalhe}">
+        <div class="n">${escapeHtml(r.nome)} <span class="cli">${r.tipo ? r.tipo.toUpperCase() : 'FORA DO TIME'}</span>${icones}</div>
+        <div class="m">${vlK(a.v)} no mês · ${vlK(p.v)} no período${r.tipo ? ` · <span class="vl-acao">→ ${r.sinais.length ? VL_SINAL[r.sinais[0]][3] : 'Manter'}</span>` : ''}</div></div>
+      <div class="op-right" style="min-height:52px"><div class="op-lane" style="top:3px">${l1}</div><div class="op-lane" style="top:27px">${l2}</div>${hojeL}</div></div>`;
   }).join('');
   const aberto = VL.resumo === '1', rolagem = host.scrollLeft, algum = M.some(m=> m.aberto);
   const grade = M.map(m=> `<i style="left:${m.l}%"></i>`).join('') + M.flatMap(m=> m.dias.filter(d=> d.off).map(d=> `<b style="left:${d.l}%;width:${d.w}%"></b>`)).join('');
@@ -10617,7 +10608,7 @@ function vlDesenha(){
       m.dias.map((d, i)=> `<span class="op-dh${d.off ? ' off' : ''}" style="left:${i * 100 / m.dias.length}%;width:${100 / m.dias.length}%">${d.num}</span>`).join('')}</div>`).join('');
   host.innerHTML = `<div class="op-inner" style="min-width:calc(var(--oplw) + ${M.largura}px)">
     <div class="op-gridbg vl-grade">${grade}</div>
-    <div class="op-row op-head"><div class="op-left" id="vl-sumtg" style="cursor:pointer" title="Mostrar ou esconder o resumo">${aberto ? '▾' : '▸'} Resumo mensal <span class="info-ico" tabindex="0" title="${escapeHtml(info)}">ⓘ</span></div><div class="op-right" style="height:${algum ? 60 : 38}px">${cabeca}</div></div>
+    <div class="op-row op-head"><div class="op-left" id="vl-sumtg" style="cursor:pointer" title="Mostrar ou esconder o resumo">${aberto ? '▾' : '▸'} Resumo <span class="info-ico" tabindex="0" title="${escapeHtml(info)}">ⓘ</span></div><div class="op-right" style="height:${algum ? 48 : 28}px">${cabeca}</div></div>
     <div class="op-sumbox">${aberto ? resumo : ''}</div>${linhas || '<div class="op-more">Nenhum vendedor com esse filtro.</div>'}</div>`;
 
   // rola até o mês que acabou de abrir; na primeira abertura, até o mês atual
@@ -10625,7 +10616,8 @@ function vlDesenha(){
   host.scrollLeft = alvo ? Math.max(0, alvo.x + alvo.px + 300 - host.clientWidth) : VL.rolar ? M.largura : rolagem; VL.rolar = false; VL.irPara = null;
   host.querySelector('#vl-sumtg').addEventListener('click', e=>{ if(e.target.closest('.info-ico')) return; VL.resumo = aberto ? '0' : '1'; try{ localStorage.setItem('vl_resumo2', VL.resumo); }catch(_){} vlDesenha(); });
   host.querySelectorAll('[data-vlm]').forEach(el=> el.addEventListener('click', ()=>{ const k = el.dataset.vlm; if(VL.exp.has(k)) VL.exp.delete(k); else VL.exp.add(k); VL.irPara = k; uso('clique', 'Linha do tempo: abrir dias do mês'); vlDesenha(); }));
-  top.querySelectorAll('[data-vlf]').forEach(b=> b.addEventListener('click', ()=>{ VL.f = VL.f === b.dataset.vlf ? '' : b.dataset.vlf; vlDesenha(); }));
+  top.querySelector('#vl-f').addEventListener('change', e=>{ VL.f = e.target.value; vlDesenha(); });
+  const mais = host.querySelector('#vl-mais'); if(mais) mais.addEventListener('click', ()=>{ VL.mais = !VL.mais; vlDesenha(); });
   top.querySelector('#vl-per').addEventListener('change', e=>{ VL.per = e.target.value; try{ localStorage.setItem('vl_per', VL.per); }catch(_){} VL.exp.clear(); VL.rolar = true; renderVendTl(); });
   top.querySelector('#vl-ord').addEventListener('change', e=>{ VL.ordem = e.target.value; vlDesenha(); });
   top.querySelector('#vl-busca').addEventListener('input', e=>{ VL.busca = e.target.value; const p = e.target.selectionStart; vlDesenha(); const i = document.getElementById('vl-busca'); i.focus(); i.setSelectionRange(p, p); });
