@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-161718">
+<meta name="crm-versao" content="20261210-162004">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10441,7 +10441,7 @@ function vrCel(v, a, maiorMelhor, fmt, lim){
   return a == null ? '<span class="vr-ant">—</span>' : `<span class="vr-ant">${fmt(a)}</span>${vrSeta(v, a, maiorMelhor, fmt, lim)}`;
 }
 // ---- Vendedores na linha do tempo (Luiz, 10/12/2026): o mesmo desenho da carteira de clientes, uma linha por vendedor ----
-const VL = { per:'12', ordem:'atencao', f:'', busca:'', dados:null, dia:null, chave:'', nav:null, resumo:'1', exp:new Set(), rolar:true, irPara:null };
+const VL = { per:'12', ordem:'vendido', f:'', busca:'', dados:null, dia:null, chave:'', nav:null, resumo:'1', exp:new Set(), rolar:true, irPara:null };
 try{ VL.resumo = localStorage.getItem('vl_resumo2') || '1'; VL.per = localStorage.getItem('vl_per') || '12'; }catch(_){}
 const VL_MES_PX = 104, VL_DIA_PX = 46;
 const VL_PERIODOS = [['3', 'Últimos 3 meses'], ['6', 'Últimos 6 meses'], ['12', 'Últimos 12 meses'], ['18', 'Últimos 18 meses'], ['24', 'Últimos 24 meses'], ['ano', 'Este ano'], ['ant', 'Ano passado']];
@@ -10531,13 +10531,14 @@ function vlDesenha(){
   const time = VL.dados.filter(r=> (temTime ? r.tipo : true)), fora = VL.dados.filter(r=> temTime && !r.tipo && M.some(m=> Number((r.meses[m.ym] || {}).v) > 0));
   const FILTRO = { externo:r=> r.tipo === 'externo', interno:r=> r.tipo === 'interno' };
   Object.keys(VL_SINAL).forEach(k=> FILTRO[k] = r=> r.sinais.includes(k));
-  let L = VL.f === 'fora' ? fora : VL.f ? time.filter(FILTRO[VL.f]) : time;
+  const todos = [...time, ...fora];
+  let L = VL.f === 'fora' ? fora : VL.f ? time.filter(FILTRO[VL.f]) : todos;
   const q = VL.busca.trim().toLowerCase(); if(q) L = L.filter(r=> r.nome.toLowerCase().includes(q));
   const doPer = r=> vlSoma(M.map(m=> r.meses[m.ym])), mesAt = r=> vlSoma([r.meses[ymH]]);
   const ORD = { atencao:(a, b)=> b.sinais.length - a.sinais.length || doPer(b).v - doPer(a).v,
     vendido:(a, b)=> doPer(b).v - doPer(a).v, mes:(a, b)=> mesAt(b).v - mesAt(a).v, pontos:(a, b)=> (doPer(b).pts || 0) - (doPer(a).pts || 0),
     tabela:(a, b)=> (doPer(a).tm ?? 99) - (doPer(b).tm ?? 99), prazo:(a, b)=> (doPer(b).pz ?? 0) - (doPer(a).pz ?? 0), nome:(a, b)=> a.nome.localeCompare(b.nome, 'pt-BR') };
-  L = [...L].sort(ORD[VL.ordem] || ORD.atencao);
+  L = [...L].sort(ORD[VL.ordem] || ORD.vendido);
   VL.nav = { ids:L.map(r=> r.seller_id), nomes:Object.fromEntries(L.map(r=> [r.seller_id, r.nome])), info:{} };
 
   const opt = (v, t, at)=> `<option value="${v}" ${v === at ? 'selected' : ''}>${t}</option>`;
@@ -10555,12 +10556,12 @@ function vlDesenha(){
   }
   const chip = (f, n, txt, tit)=> `<button type="button" class="op-kpi ${VL.f === f ? 'on' : ''}" data-vlf="${f}" title="${tit}"><b>${n}</b> ${txt}</button>`;
   top.innerHTML = `${cartoes}<div class="op-filters"><div class="op-kpis">
-      ${chip('', time.length, 'vendedores', 'Mostrar o time todo')}${temTime ? chip('externo', time.filter(FILTRO.externo).length, 'externos', 'Só o time externo') + chip('interno', time.filter(FILTRO.interno).length, 'internos', 'Só o time interno') : ''}
+      ${chip('', todos.length, 'vendedores', 'Todos os que venderam no período, do time ou não. A soma deles é o faturamento da empresa.')}${temTime ? chip('externo', time.filter(FILTRO.externo).length, 'externos', 'Só o time externo') + chip('interno', time.filter(FILTRO.interno).length, 'internos', 'Só o time interno') : ''}
       ${Object.entries(VL_SINAL).map(([k, [ic, t, tit]])=> chip(k, ic + ' ' + time.filter(FILTRO[k]).length, t, tit)).join('')}
       ${fora.length ? chip('fora', fora.length, 'fora do time', 'Quem vendeu no período e não está na lista do time interno nem externo') : ''}</div>
       <input id="vl-busca" placeholder="Buscar vendedor..." value="${escapeHtml(VL.busca)}" aria-label="Buscar vendedor">
       <select id="vl-per" aria-label="Quantos meses ver">${VL_PERIODOS.map(([v, t])=> opt(v, t, VL.per)).join('')}</select>
-      <select id="vl-ord" aria-label="Ordenar">${[['atencao', 'Quem precisa de atenção'], ['mes', 'Mais vendido no mês'], ['vendido', 'Mais vendido no período'], ['pontos', 'Maior pontuação'], ['tabela', 'Menor tabela média'], ['prazo', 'Maior prazo'], ['nome', 'Nome']].map(([v, t])=> opt(v, t, VL.ordem)).join('')}</select></div>`;
+      <select id="vl-ord" aria-label="Ordenar">${[['vendido', 'Mais vendido no período'], ['mes', 'Mais vendido no mês'], ['atencao', 'Quem precisa de atenção'], ['pontos', 'Maior pontuação'], ['tabela', 'Menor tabela média'], ['prazo', 'Maior prazo'], ['nome', 'Nome']].map(([v, t])=> opt(v, t, VL.ordem)).join('')}</select></div>`;
 
   const pos = c=> `left:${c.l}%;width:${c.w}%`, cel = (c, txt, cls)=> `<div class="op-sumcell ${cls || ''}" style="${pos(c)}">${txt}</div>`;
   const vazio = v=> v == null || v === 0 || v === '';
