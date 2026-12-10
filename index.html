@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-114017">
+<meta name="crm-versao" content="20261210-115349">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11736,12 +11736,27 @@ function tiRegistrar(x, veioDoCampo){
     <div class="dlg-body"><div class="field"><label>Como falou</label><select id="ti-canal" class="ca-inp"><option value="ligacao">Ligação</option><option value="whatsapp">WhatsApp</option></select></div>
     <div class="field"><label>O que aconteceu</label><select id="ti-res" class="ca-inp"><option value="">escolha</option>${ops.map(([k, t])=> `<option value="${k}">${t}</option>`).join('')}</select></div>
     <div class="field"><label>Voltar em</label><input id="ti-dia" type="date" class="ca-inp"></div>
-    <div class="field"><label>Resumo da conversa (obrigatório se atendeu)</label><textarea id="ti-nota" class="ca-inp" rows="3" maxlength="500"></textarea></div><div class="om-err" id="ti-err"></div></div>
+    <div class="field"><label>Resumo da conversa (obrigatório se atendeu)</label><textarea id="ti-nota" class="ca-inp" rows="3" maxlength="500"></textarea></div><div id="ti-div" hidden></div><div class="om-err" id="ti-err"></div></div>
     <div class="om-foot"><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="ti-ok">Salvar</button></div>`);
+  // no pedido, quem vendeu pode dividir a comissão com alguém do outro time, com justificativa
+  let OPC = null;
+  sb.rpc('crm_divisao_opcoes').then(({ data })=>{ if(!data || !(data.pessoas || []).length) return; OPC = data; const d = box.querySelector('#ti-div');
+    d.innerHTML = `<div class="field"><label>Dividir a comissão deste pedido com</label><select id="ti-com" class="ca-inp"><option value="">não dividir</option>${data.pessoas.map(p=> `<option value="${p.seller_id}">${escapeHtml(p.nome)}</option>`).join('')}</select></div>
+      <div id="ti-div-mais" hidden><div class="field"><label>Parte dessa pessoa (%)</label><input id="ti-pct" type="number" min="1" max="99" value="50" class="ca-inp"></div>
+      <div class="field"><label>Justificativa</label><select id="ti-mot" class="ca-inp"><option value="">escolha</option>${data.motivos.map(([k, t])=> `<option value="${k}">${escapeHtml(t)}</option>`).join('')}</select></div>
+      <div class="field"><label>Detalhe (obrigatório em "Outro motivo")</label><input id="ti-obs" class="ca-inp" maxlength="300"></div></div>`;
+    d.querySelector('#ti-com').addEventListener('change', e=>{ d.querySelector('#ti-div-mais').hidden = !e.target.value; });
+    d.hidden = box.querySelector('#ti-res').value !== 'pedido'; });
+  box.querySelector('#ti-res').addEventListener('change', e=>{ box.querySelector('#ti-div').hidden = !OPC || e.target.value !== 'pedido'; });
   box.querySelector('#ti-ok').addEventListener('click', async ()=>{
+    const com = box.querySelector('#ti-res').value === 'pedido' && box.querySelector('#ti-com') ? Number(box.querySelector('#ti-com').value) || 0 : 0;
+    const mot = com ? box.querySelector('#ti-mot').value : '', obs = com ? box.querySelector('#ti-obs').value.trim() : '', pct = com ? (Number(box.querySelector('#ti-pct').value) || 0) / 100 : 0;
+    const falta = !com ? '' : !mot ? 'Escolha a justificativa da divisão.' : mot === 'outro' && !obs ? 'Descreva o motivo da divisão.' : pct <= 0 || pct >= 1 ? 'A parte da outra pessoa fica entre 1% e 99%.' : '';
+    if(falta){ box.querySelector('#ti-err').textContent = falta; return; }
     const { error } = await sb.rpc('crm_interno_contato', { p_pessoa:x.pessoa_id, p_resultado:box.querySelector('#ti-res').value, p_nota:box.querySelector('#ti-nota').value || null, p_data:box.querySelector('#ti-dia').value || null, p_canal:box.querySelector('#ti-canal').value });
     if(error){ box.querySelector('#ti-err').textContent = errAmigavel(error); return; }
-    dlgClose(); showToast('Contato registrado.'); renderInterno(); });
+    const dv = com ? await sb.rpc('crm_divisao_pedir', { p_pessoa:x.pessoa_id, p_com:com, p_pct:pct, p_motivo:mot, p_obs:obs || null }) : null;
+    dlgClose(); showToast(dv && dv.error ? 'Contato registrado, mas a divisão não foi guardada: ' + errAmigavel(dv.error) : dv ? 'Registrado. A divisão entra na venda quando ela chegar do Fácil123.' : 'Contato registrado.'); renderInterno(); });
 }
 
 // ---------- FECHAMENTO DE SEXTA E PAINEL DO VENDEDOR (10/12/2026) ----------
@@ -13207,7 +13222,7 @@ async function cmDetalhe(ini, fim){
     ${vendas.length && outros.length ? `<b>Dividir a comissão</b> da venda <select id="cm-dv-venda" class="ca-inp" style="width:auto">${vendas.map(v=> `<option>${v}</option>`).join('')}</select>
     com <select id="cm-dv-com" class="ca-inp" style="width:auto">${outros.map(t=> `<option value="${t.seller_id}">${escapeHtml(t.nome)} (${t.tipo})</option>`).join('')}</select>
     parte dessa pessoa <input id="cm-dv-pct" type="number" min="1" max="99" value="50" class="ca-inp" style="width:70px">% <button class="om-save" id="cm-dv-ok">Dividir</button>` : ''}
-    ${DV.map(d=> `<div style="width:100%">Venda ${d.venda}: ${cmR(d.valor)} (${cmP(d.pct)}%) de ${escapeHtml(d.vendedor)} para ${escapeHtml(d.com_nome || '')} <button class="om-cancel" data-desfaz="${d.venda}" data-de="${d.seller_id}">Desfazer</button></div>`).join('')}
+    ${DV.map(d=> `<div style="width:100%">Venda ${d.venda}: ${cmR(d.valor)} (${cmP(d.pct)}%) de ${escapeHtml(d.vendedor)} para ${escapeHtml(d.com_nome || '')}${d.justificativa ? ' · ' + escapeHtml(d.justificativa) : ''} <button class="om-cancel" data-desfaz="${d.venda}" data-de="${d.seller_id}">Desfazer</button></div>`).join('')}
     <div class="tb-rodape" style="width:100%;margin:0">Quem vendeu leva a comissão inteira. A divisão é opcional, entre um interno e um externo.</div></div>`;
   box.innerHTML = `${divisao}<div style="max-height:420px;overflow:auto;background:var(--surface-2, #f7f8fa)"><table class="tb-tab"><thead><tr><th>Venda</th><th>Data</th><th>Produto</th><th class="n">Qtd.</th><th class="n">Cadastro</th><th class="n">Vendido</th><th class="n">Desconto</th><th>Faixa</th><th class="n">%</th><th class="n">Comissão</th></tr></thead><tbody>
     ${(data || []).map(r=> `<tr><td>${r.venda}</td><td>${dt(r.data)}</td><td class="prod">${escapeHtml(r.codigo)} · ${escapeHtml(r.produto)}</td><td class="n">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
