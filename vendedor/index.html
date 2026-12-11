@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261211-104826">
+<meta name="app-versao" content="20261211-110533">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -823,6 +823,34 @@ function reduzFoto(file){   // JPEG de até 1280 px: foto leve para subir no 4G
   });
 }
 
+/* ---------- CÂMERA LEVE: em celular com pouca memória, abrir a câmera do aparelho fecha o app e a foto se perde.
+   Se isso acontecer uma vez (ou a pessoa tocar no aviso), a foto passa a ser tirada aqui dentro. ---------- */
+const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+if (guarda("cam-abriu")) { guarda("cam-leve", "1"); guarda("cam-abriu", null); }   // o app morreu com a câmera aberta
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => guarda("cam-abriu", null), 1500); });
+function pedeFoto(input, usa){
+  if (guarda("cam-leve") && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) return cameraLeve(input, usa);
+  guarda("cam-abriu", "1"); input.click();
+}
+async function cameraLeve(input, usa){
+  let fluxo;
+  try { fluxo = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1280 }, height:{ ideal:960 } }, audio:false }); }
+  catch (e) { guarda("cam-leve", null); toast("Permita o uso da câmera para este app e toque de novo."); return; }
+  const f = document.createElement("div"); f.id = "cam-leve";
+  f.style.cssText = "position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column";
+  f.innerHTML = '<video autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:contain"></video><div style="padding:14px 16px calc(14px + env(safe-area-inset-bottom))"><button class="btn ok" type="button" data-tira>📷 Tirar foto</button><button class="btn suave" type="button" data-sai style="margin-top:8px">Cancelar</button></div>';
+  document.body.appendChild(f);
+  const v = f.querySelector("video"); v.srcObject = fluxo;
+  const fecha = () => { fluxo.getTracks().forEach(t => t.stop()); f.remove(); };
+  f.querySelector("[data-sai]").addEventListener("click", fecha);
+  f.querySelector("[data-tira]").addEventListener("click", () => {
+    if (!v.videoWidth) return;
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+    c.toBlob(b => { fecha(); if (b) usa(b); else toast("Não consegui a foto. Tente de novo."); }, "image/jpeg", 0.85);
+  });
+}
+const linkCamLeve = () => guarda("cam-leve") ? "" : '<button class="lk" type="button" id="f-leve" style="margin-top:4px">O app fecha ao tirar a foto? Toque aqui</button>';
+
 /* ---------- VISITA ---------- */
 const RES = [["pedido", "Fez pedido", "🛒"], ["cotacao", "Pediu cotação", "📝"], ["retorno", "Voltar depois", "🔁"], ["estoque", "Estoque cheio", "📦"], ["sem_interesse", "Sem interesse", "🚫"], ["nao_atendeu", "Não atendeu", "📵"]];
 const VOLTA_EM = ["retorno", "cotacao", "estoque"];
@@ -853,7 +881,7 @@ function pintaVisita(){
       <p class="muted" style="margin:6px 0 0"><b>Só a fachada, do lado de fora.</b> Tire da calçada, antes de entrar. <b>Não fotografe dentro da loja</b> nem pessoas.</p>
       <input type="file" id="f-foto" accept="image/*" capture="environment" hidden>
       <button class="btn suave" id="f-btn" style="margin-top:12px">${ic("cam", 22)} Tirar foto da fachada</button><img id="f-prev" class="foto" alt="" hidden>
-      <button class="lk" id="f-sem" style="margin-top:4px">A câmera do celular não funcionou</button><div id="cam-box" hidden><textarea id="cam-txt" class="pr-i" maxlength="180" rows="3" placeholder="Explique o que aconteceu com a câmera (a gestão vai ler)"></textarea></div>
+      ${linkCamLeve()}<button class="lk" id="f-sem" style="margin-top:4px">A câmera do celular não funcionou</button><div id="cam-box" hidden><textarea id="cam-txt" class="pr-i" maxlength="180" rows="3" placeholder="Explique o que aconteceu com a câmera (a gestão vai ler)"></textarea></div>
       <div class="erro" id="c-erro"></div><div id="lg-box" hidden class="card" style="border:2px solid #e0a100;margin-top:10px"><b id="lg-t">Você está longe do endereço do cliente.</b><p style="margin:4px 0 8px"><b>O check-in ainda não foi feito.</b> Toque no motivo para registrar daqui.</p><div class="opts" id="lg-mot"></div></div><div style="height:10px"></div><button class="btn ok" id="c-ok" disabled>Fazer check-in</button><p class="dica" id="c-dica">Tire a foto da fachada (de fora). No endereço, o check-in é feito sozinho.</p></div>
       <div style="text-align:center"><button class="lk" id="nv-btn">Não consegui visitar</button></div><div id="nv-box" hidden class="card"><b>Por quê?</b><div class="opts" id="nv-mot"></div><div class="erro" id="nv-erro"></div></div>`;
   else if (v.status === "em_visita") acao = passos(v.status) + `<div class="aviso" style="margin-top:0">${ic("clock", 16)} <b>Em visita desde ${esc(hora(v.checkin_em))}</b></div>
@@ -887,12 +915,14 @@ function pintaVisita(){
 function ligaCheckin(){
   const v = S.sel; let foto = null, semFoto = null, longe = null, releu = false;
   const pronto = () => { $("c-ok").disabled = !(foto || semFoto); $("c-dica").hidden = !!(foto || semFoto); };
-  $("f-btn").addEventListener("click", () => $("f-foto").click());
-  $("f-foto").addEventListener("change", async e => {
-    const f = e.target.files && e.target.files[0]; if (!f) return; mostraErro("c-erro", "");
+  const usaFoto = async f => {
+    guarda("cam-abriu", null); if (!f) return; mostraErro("c-erro", "");
     try { foto = await reduzFoto(f); const p = $("f-prev"); p.src = URL.createObjectURL(foto); p.hidden = false; semFoto = null; $("cam-box").hidden = true; pronto(); releu = false; $("c-ok").click(); }
     catch (er) { mostraErro("c-erro", er.message); }
-  });
+  };
+  $("f-btn").addEventListener("click", () => pedeFoto($("f-foto"), usaFoto));
+  $("f-foto").addEventListener("change", e => usaFoto(e.target.files && e.target.files[0]));
+  { const l = $("f-leve"); if (l) l.addEventListener("click", () => { guarda("cam-leve", "1"); l.remove(); cameraLeve($("f-foto"), usaFoto); }); }
   $("f-sem").addEventListener("click", () => { $("cam-box").hidden = false; $("cam-txt").focus(); });
   $("cam-txt").addEventListener("input", e => { if (foto) return; const t = e.target.value.trim(); semFoto = t.length >= 15 ? "Câmera: " + t : null; pronto(); $("c-dica").textContent = "Tire a foto, ou explique o defeito da câmera com pelo menos 15 letras."; });
   $("c-ok").addEventListener("click", async () => {
@@ -976,9 +1006,10 @@ function ligaCheckout(){
   };
   pintaDias();
   sb.rpc("app_falta_foto", { p_visita:v.visita_id }).then(({ data }) => { const e = $("r-foto"); if (e && data === true) e.hidden = false; });
-  $("s-btn").addEventListener("click", () => $("s-file").click());
-  $("s-file").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (!f) return;
-    try { fotoSaida = await reduzFoto(f); const i = $("s-prev"); i.src = URL.createObjectURL(fotoSaida); i.hidden = false; $("s-btn").textContent = "📷 Tirar de novo"; } catch (er) { toast(er.message); } });
+  const usaSaida = async f => { guarda("cam-abriu", null); if (!f) return;
+    try { fotoSaida = await reduzFoto(f); const i = $("s-prev"); i.src = URL.createObjectURL(fotoSaida); i.hidden = false; $("s-btn").textContent = "📷 Tirar de novo"; } catch (er) { toast(er.message); } };
+  $("s-btn").addEventListener("click", () => pedeFoto($("s-file"), usaSaida));
+  $("s-file").addEventListener("change", e => usaSaida(e.target.files && e.target.files[0]));
   try { const g = localStorage.getItem(chave) || ""; $("r-obs").value = g; if (g) $("r-obs").parentElement.open = true; } catch (e) {}
   const marcas = new Set(); let grupo = null;
   // o que foi marcado com um toque vai na frente do relato (a gestão lê junto)
