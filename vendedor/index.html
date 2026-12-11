@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261210-141929">
+<meta name="app-versao" content="20261211-102655">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -1180,6 +1180,45 @@ function desenhaCarteira(){
       <div style="text-align:right"><b class="num" style="font-size:1.05rem">${c.valor_mensal ? real2(c.valor_mensal).replace(",00", "") : ""}</b><div class="s" style="font-size:.75rem">${c.valor_mensal ? "por mês" : ""}</div></div></button>`; }).join("")
     + (perto && V.length < L.length ? `<p class="dica">${L.length - V.length} sem ponto no mapa não aparecem aqui. Estão em Todos.</p>` : "") || vazio("Nenhum cliente aqui", q ? "Nada encontrado para essa busca." : "Essa seleção está vazia.");
   $("c-lista").querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => abreCliente(b.dataset.c)));
+  foraDaCarteira($("c-busca").value.trim());
+}
+/* ---------- FORA DA CARTEIRA: pode atender; quem já é cliente da empresa exige justificativa de 50 letras ---------- */
+const MIN_FORA = 50;
+let FORA_VEZ = 0;
+async function foraDaCarteira(q){
+  const vez = ++FORA_VEZ;
+  let box = $("c-fora");
+  if (!box) { box = document.createElement("div"); box.id = "c-fora"; $("c-lista").parentNode.insertBefore(box, $("c-lista").nextSibling); }
+  box.innerHTML = "";
+  if (q.length < 3 || soVer()) return;
+  if (S.foraOk === undefined) { const { data, error } = await sb.rpc("app_fora_ok"); if (error) return; S.foraOk = data === true; }
+  if (!S.foraOk || vez !== FORA_VEZ) return;
+  box.innerHTML = '<button class="btn suave" type="button" id="fora-busca" style="margin:6px 0 12px">🔎 Não é da minha carteira? Buscar em todos</button>';
+  $("fora-busca").addEventListener("click", async () => {
+    $("fora-busca").disabled = true;
+    const { data, error } = await sb.rpc("app_buscar_fora", { p_busca:q });
+    if (vez !== FORA_VEZ) return;
+    if (error) { $("fora-busca").disabled = false; toast(amigavel(error)); return; }
+    box.innerHTML = !(data || []).length ? '<p class="dica">Ninguém encontrado. Se for um cliente novo, use "Nova prospecção" na aba Hoje.</p>'
+      : '<p class="dica">Fora da sua carteira:</p>' + data.map((c, i) => `<div class="card" style="margin-bottom:10px"><b>${esc(c.nome)}</b><div class="muted">${esc(c.cidade || "Sem cidade")} · ${c.cliente ? "Já é cliente da empresa" + (c.vendedor ? ", atendido por " + esc(c.vendedor) : "") : "Ainda não é cliente"}</div>
+          <button class="btn suave" type="button" data-fora="${i}" style="margin-top:8px">Atender hoje</button><div data-just="${i}" hidden></div></div>`).join("");
+    box.querySelectorAll("[data-fora]").forEach(b => b.addEventListener("click", () => {
+      const c = data[b.dataset.fora];
+      if (!c.cliente) return incluiFora(c.pessoa_id, null, b);
+      const area = box.querySelector('[data-just="' + b.dataset.fora + '"]'); b.hidden = true; area.hidden = false;
+      area.innerHTML = `<label class="pr-l">Por que você vai atender um cliente que não é seu?</label><textarea class="pr-i" rows="4" maxlength="600" placeholder="Escreva ou use o microfone do teclado"></textarea><p class="dica"></p><button class="btn ok" type="button" disabled>Confirmar e colocar na rota de hoje</button>`;
+      const t = area.querySelector("textarea"), d = area.querySelector(".dica"), ok = area.querySelector("button");
+      const conta = () => { const falta = MIN_FORA - t.value.replace(/\s+/g, " ").trim().length; ok.disabled = falta > 0; d.textContent = falta > 0 ? "Faltam " + falta + " letras." : "Pronto para confirmar."; };
+      t.addEventListener("input", conta); conta(); t.focus();
+      ok.addEventListener("click", () => incluiFora(c.pessoa_id, t.value, ok));
+    }));
+  });
+}
+async function incluiFora(pid, just, botao){
+  botao.disabled = true;
+  const { error } = await sb.rpc("app_visitar_fora", { p_pessoa:pid, p_justificativa:just });
+  if (error) { botao.disabled = false; toast(amigavel(error)); return; }
+  S.rota = []; S.sem = null; $("c-busca").value = ""; toast("Cliente colocado na rota de hoje."); tela("t-hoje"); carregaRota();
 }
 $("c-busca").addEventListener("input", () => { clearTimeout(S.tb); S.tb = setTimeout(desenhaCarteira, 200); });
 $("c-atualiza").addEventListener("click", carregaCarteira);
@@ -1585,7 +1624,7 @@ $("pr-ok").addEventListener("click", async () => {
   b.disabled = true; b.textContent = "Incluindo…";
   const { data, error } = await sb.rpc("app_prospeccao_criar", { p_nome:$("pr-nome").value, p_cidade:$("pr-cidade").value, p_uf:null, p_endereco:$("pr-end").value, p_contato:$("pr-contato").value, p_telefone:$("pr-tel").value, p_cnpj:$("pr-doc").value });
   b.disabled = false; b.textContent = "Incluir na rota de hoje";
-  if (error) { mostraErro("pr-erro", amigavel(error)); return; }
+  if (error) { mostraErro("pr-erro", amigavel(error) + (S.foraOk && /outro responsável/.test(error.message) ? " Para atender, busque o nome na aba Clientes e toque em \"Buscar em todos\"." : "")); return; }
   S.cart = null; toast(data.novo ? "Cliente criado e incluído na rota de hoje." : "Cliente já era seu: incluído na rota de hoje.");
   tela("t-hoje"); carregaRota();
 });
