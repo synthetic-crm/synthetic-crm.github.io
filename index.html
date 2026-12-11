@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="crm-versao" content="20261210-162250">
+<meta name="crm-versao" content="20261211-102457">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#005071">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10141,7 +10141,7 @@ function tourRodar(passos, chave, forcar){
 
 // tela inicial de cada usuário (definida em Acessos; ex.: CEO cai direto nas Margens)
 const PAINEL_TITULOS = { comercial:'Painel · metas', vendedores:'Painel · vendedores e clientes', regioes:'Painel · regiões', margens:'Painel · margens', concorrentes:'Painel · concorrentes', estoque:'Painel · estoque' };
-const TELAS_INICIAIS = [['', 'Hoje (padrão)'], ['margens', 'Painel · margens'], ['comercial', 'Painel · metas'], ['vendedores', 'Painel · vendedores e clientes'], ['indicadores', 'Painel · visão do mês'], ['mapa', 'Estratégia'], ['operacao', 'Carteira'], ['atender', 'Atender']];
+const TELAS_INICIAIS = [['', 'Hoje (padrão)'], ['margens', 'Painel · margens'], ['comercial', 'Painel · metas'], ['vendedores', 'Painel · vendedores e clientes'], ['indicadores', 'Painel · visão do mês'], ['mapa', 'Estratégia'], ['operacao', 'Carteira'], ['atender', 'Atender'], ['interno', 'Time interno']];
 // Entrada (29/10/2026, pelo uso real: quem volta caía sempre na Apresentação e saía). A Apresentação é a porta de quem é novo;
 // quem já entrou antes abre no Resumo (CEO e gestão) ou na última tela que usou. A tela inicial definida em Acessos tem prioridade.
 const ultimaTelaChave = ()=> 'torre_ultima_tela:' + (window._userEmail || '');
@@ -11960,7 +11960,7 @@ const TI = { d:null };
 const TI_MOTIVO = { pequeno:'Porte pequeno, não vale visita presencial', longe:'Longe da rota', telefone:'Prefere telefone ou WhatsApp', outro:'Outro motivo' };
 const tiData = v=> v ? fmtDate(String(v).slice(0, 10)) : '—';
 function tiZap(tel){ const n = String(tel || '').replace(/\D/g, ''); return n.length >= 10 ? 'https://wa.me/' + (n.startsWith('55') && n.length > 11 ? n : '55' + n) : ''; }
-function tiCliente(x){ return `<td><b>${escapeHtml(x.nome || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml([x.bairro, x.cidade].filter(Boolean).join(' · '))}</div>${x.porque ? '<div class="tb-rodape" style="margin:0"><b>' + escapeHtml(x.porque) + '</b></div>' : ''}</td>
+function tiCliente(x){ return `<td><b>${escapeHtml(x.nome || '')}</b><div class="tb-rodape" style="margin:0">${escapeHtml([x.bairro, x.cidade].filter(Boolean).join(' · '))}</div>${x.porque ? '<div class="tb-rodape" style="margin:0"><b>' + escapeHtml(x.porque) + '</b></div>' : ''}${x.comprou ? '<div class="tb-rodape" style="margin:0">Da última vez: ' + escapeHtml(x.comprou) + '</div>' : ''}${x.ultimo_resumo && x.ultimo_resumo !== 'Time interno' ? '<div class="tb-rodape" style="margin:0">Última conversa: ' + escapeHtml(String(x.ultimo_resumo).replace(/^Time interno: /, '')) + '</div>' : ''}</td>
   <td>${escapeHtml(x.telefone || '—')}${tiZap(x.telefone) ? `<div><a href="${tiZap(x.telefone)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}</td>
   <td>${tiData(x.ult)}<div class="tb-rodape" style="margin:0">${x.fat12 ? fmtMoney(x.fat12) + ' em 12 meses' : 'sem compra em 12 meses'}</div></td>`; }
 function tiContato(x){ return `<td>${x.ult_resultado ? escapeHtml(x.ult_resultado) + '<div class="tb-rodape" style="margin:0">' + tiData(x.ult_contato) + (x.proxima_data ? ' · voltar em ' + tiData(x.proxima_data) : '') + '</div>' : '<span class="vazio">sem contato</span>'}</td>
@@ -11993,7 +11993,7 @@ async function renderInterno(){
   host.querySelectorAll('[data-tireg]').forEach(b=> b.addEventListener('click', ()=> tiRegistrar([...F, ...H, ...M].find(x=> x.pessoa_id === b.dataset.tireg), F.some(x=> x.pessoa_id === b.dataset.tireg))));
 }
 function tiRegistrar(x, veioDoCampo){
-  const ops = [['pedido', 'Fez pedido'], ['retorno', 'Pediu retorno'], ['nao_atendeu', 'Não atendeu'], ['sem_interesse', 'Sem interesse']].concat(veioDoCampo ? [['devolver', 'Devolver ao campo']] : []);
+  const ops = [['pedido', 'Fez pedido'], ['retorno', 'Pediu retorno'], ['nao_atendeu', 'Não atendeu'], ['sem_interesse', 'Sem interesse'], ['numero_errado', 'Número errado ou empresa fechada']].concat(veioDoCampo ? [['devolver', 'Devolver ao campo']] : []);
   const box = dlgOpen(`<div class="om-title"><div><h3>${escapeHtml(x.nome || '')}</h3></div><button data-close>✕</button></div>
     <div class="dlg-body"><div class="field"><label>Como falou</label><select id="ti-canal" class="ca-inp"><option value="ligacao">Ligação</option><option value="whatsapp">WhatsApp</option></select></div>
     <div class="field"><label>O que aconteceu</label><select id="ti-res" class="ca-inp"><option value="">escolha</option>${ops.map(([k, t])=> `<option value="${k}">${t}</option>`).join('')}</select></div>
