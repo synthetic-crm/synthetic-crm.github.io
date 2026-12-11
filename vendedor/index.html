@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261211-111840">
+<meta name="app-versao" content="20261211-131409">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -1566,7 +1566,7 @@ async function abrePedido(pid, nome, tel, contato, volta){
   $("pd-corpo").innerHTML = '<p class="muted">Montando o pedido a partir da última venda…</p>';
   const { data, error } = await sb.rpc("app_pedido_sugestao", { p_pessoa:pid });
   if (error) { $("pd-corpo").innerHTML = ""; mostraErro("pd-erro", amigavel(error)); return; }
-  PD.itens = ((data.ultima && data.ultima.itens) || []).map(i => ({ code:i.code, produto:i.produto, qtd:Number(i.qtd) || 1, preco:Number(i.preco), origem:"ultima" }));
+  PD.itens = ((data.ultima && data.ultima.itens) || []).map(i => ({ code:i.code, produto:i.produto, qtd:Number(i.qtd) || 1, preco:Number(i.preco), antigo:Number(i.preco_antigo) || null, semAtual:!!i.sem_preco_atual, origem:"ultima" }));
   PD.cross = data.cross || []; PD.ultima = data.ultima || null; pintaPedido();
 }
 const pdTotal = () => PD.itens.reduce((t, i) => t + i.qtd * i.preco, 0);
@@ -1574,8 +1574,9 @@ function pintaPedido(){
   const u = PD.ultima, c = $("pd-corpo");
   if (PD.status) { pintaPedidoFechado(); return; }
   c.innerHTML = `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 4px">Itens do pedido</h2>
-    <p class="muted" style="margin:0 0 6px">${u ? "Baseado na última compra, de " + esc(dmx(u.data)) + "." : "Este cliente ainda não tem compra anterior: some os produtos abaixo."} Você ajusta só a quantidade; o preço é o último praticado.</p>
-    ${PD.itens.map((i, k) => `<div class="pd-linha"><div class="nm"><b>${esc(i.produto)}</b><small>${R$(i.preco)} cada${i.origem === "cross" ? " · sugestão nova" : ""}</small></div><div class="pd-qtd"><button type="button" data-m="${k}" aria-label="Diminuir">−</button><span>${i.qtd}</span><button type="button" data-p="${k}" aria-label="Aumentar">+</button></div></div>`).join("") || '<p class="muted">Nenhum item. Some um produto abaixo.</p>'}
+    ${u && u.preco_atualizado ? `<div class="aviso" style="margin:0 0 8px">Última compra há mais de 6 meses (${esc(String(u.data).split("-").reverse().join("/"))}). Os preços foram atualizados para os de hoje: confira antes de enviar.</div>` : ""}
+    <p class="muted" style="margin:0 0 6px">${u ? "Baseado na última compra, de " + esc(dmx(u.data)) + "." : "Este cliente ainda não tem compra anterior: some os produtos abaixo."} Você ajusta só a quantidade; o preço é o ${u && u.preco_atualizado ? "atual" : "último praticado"}.</p>
+    ${PD.itens.map((i, k) => `<div class="pd-linha"><div class="nm"><b>${esc(i.produto)}</b><small>${R$(i.preco)} cada${i.origem === "cross" ? " · sugestão nova" : ""}${i.antigo && i.antigo !== i.preco ? " · era " + R$(i.antigo) : ""}${i.semAtual ? " · preço antigo, confirme" : ""}</small></div><div class="pd-qtd"><button type="button" data-m="${k}" aria-label="Diminuir">−</button><span>${i.qtd}</span><button type="button" data-p="${k}" aria-label="Aumentar">+</button></div></div>`).join("") || '<p class="muted">Nenhum item. Some um produto abaixo.</p>'}
     <div class="pd-total"><span>Total</span><span>${R$(pdTotal())}</span></div></div>
     ${PD.cross.length ? `<div class="card"><h2 style="font-size:1.1rem;margin:0 0 4px">💡 Cross-sell: some ao pedido</h2><p class="muted" style="margin:0 0 6px">Produtos que outros clientes seus compram e este ainda não levou.</p>
       ${PD.cross.filter(x => !PD.itens.some(i => i.code === x.code)).map(x => `<div class="pd-linha"><div class="nm"><b>${esc(x.produto)}</b><small>${R$(x.preco)} · ${x.clientes} clientes compram</small></div><button class="btn suave mini" type="button" data-x="${esc(x.code)}" style="width:auto">+ Somar</button></div>`).join("") || '<p class="muted">Todas as sugestões já estão no pedido.</p>'}</div>` : ""}
