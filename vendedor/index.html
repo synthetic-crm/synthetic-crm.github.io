@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261211-162030">
+<meta name="app-versao" content="20261211-164700">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -773,13 +773,14 @@ function desenhaLista(){
     <svg width="84" height="84" viewBox="0 0 84 84" style="flex:none"><circle cx="42" cy="42" r="34" fill="none" stroke="#e3eaf0" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 42 42)"/>
       <defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a6a93"/><stop offset="1" stop-color="#87dc18"/></linearGradient></defs><text x="42" y="48" text-anchor="middle" font-family="Roboto Condensed" font-weight="800" font-size="20" fill="#0f1f2a">${feitas}/${total}</text></svg>
     <div><b class="num" style="font-size:1.3rem">${falta ? falta + (falta === 1 ? " visita falta" : " visitas faltam") : "Rota concluída"}</b><div class="muted">${falta ? "Bora! A próxima está logo abaixo." : "Bom trabalho hoje."}</div>${regiaoDia(L, feitas)}</div></div><button class="btn suave" id="h-mapa" type="button" style="margin-top:10px">🗺 Ver o mapa da rota de hoje</button>`;
+  if (L.some(v => v.motivo && v.motivo.indexOf("Dia de bater a meta") === 0)) $("h-prog").insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:12px"><b>Dia de bater a meta</b><div class="muted" style="margin-top:4px;line-height:1.4">Sua rota de hoje tem ${total} clientes de propósito: o objetivo do dia é vender mais. Escolhemos quem mais compra e quem já passou do ciclo de compra, sempre na sua região. Toque em um cliente para ver o motivo de ele estar na rota.</div></div>`);
   { const bh = $("h-mapa"); if (bh) bh.addEventListener("click", () => abreMapa(new Date().toLocaleDateString("sv-SE"))); }
   const prox = L.find(v => v.status === "em_visita") || L.find(v => v.status === "planejada");
   if (prox) {
     const dist = distTxt(prox);
     $("h-prox").innerHTML = `<div class="prox"><div class="tag">${ic("clock", 15)} ${prox.status === "em_visita" ? "Em visita agora" : "Próxima visita"}</div>
       <h2>${esc(prox.nome)}</h2><div class="sub">${ic("pin", 16)} ${esc([prox.endereco, prox.cidade].filter(Boolean).join(" · ") || "Sem endereço")}${dist}</div>
-      <div class="t" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${motivoTags(prox)}</div>
+      <div class="t" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${motivoTags(prox)}</div>${prox.motivo ? `<div style="margin-top:8px;font-size:.92rem;line-height:1.35"><b>Por que hoje:</b> ${esc(prox.motivo)}</div>` : ""}
       <div class="acoes"><a class="btn suave" target="_blank" rel="noopener" href="${esc(wazeDe(prox))}">${ic("nav", 20)} Navegar</a><button class="btn" data-v="${esc(prox.visita_id)}">${prox.status === "em_visita" ? "Encerrar visita" : "Abrir visita"} ${ic("chev", 20)}</button></div></div>`;
     $("h-prox").querySelector("[data-v]").addEventListener("click", e => abreVisita(e.currentTarget.dataset.v));
   } else $("h-prox").innerHTML = "";
@@ -787,7 +788,7 @@ function desenhaLista(){
     const feita = v.status === "concluida", nao = v.status === "nao_visitada", atual = prox && prox.visita_id === v.visita_id, [tx, cl] = ST[v.status] || ["", ""];
     const dist = distTxt(v);
     return `<div class="tli ${feita ? "feita" : nao ? "nao" : atual ? "atual" : ""}"><div class="tm">${feita ? ic("check", 18, 2.6) : i + 1}</div>
-      <button class="item" data-v="${esc(v.visita_id)}"><div class="grow"><b>${esc(v.nome)}</b><div class="s">${esc([v.cidade, v.uf].filter(Boolean).join(" · ") || "Sem cidade")}${dist}</div><div class="t">${v.status !== "planejada" ? pill(tx, cl) : ""}${motivoTags(v)}</div></div><span class="chev">${ic("chev", 20)}</span></button></div>`; }).join("");
+      <button class="item" data-v="${esc(v.visita_id)}"><div class="grow"><b>${esc(v.nome)}</b><div class="s">${esc([v.cidade, v.uf].filter(Boolean).join(" · ") || "Sem cidade")}${dist}</div><div class="t">${v.status !== "planejada" ? pill(tx, cl) : ""}${motivoTags(v)}</div>${v.motivo && v.status === "planejada" ? `<div class="muted" style="font-size:.85rem;margin-top:4px;line-height:1.3">${esc(v.motivo)}</div>` : ""}</div><span class="chev">${ic("chev", 20)}</span></button></div>`; }).join("");
   $("h-lista").querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => abreVisita(b.dataset.v)));
 }
 $("h-atualiza").addEventListener("click", carregaRota);
@@ -882,7 +883,8 @@ function pintaVisita(){
   const wa = tel(v.telefone), end = [v.endereco, v.cidade, v.uf].filter(Boolean).join(", "), waze = wazeDe(v);
   const dados = `<div class="card"><div class="tiles">${v.dias_sem_comprar != null ? `<div class="tile"><small>Última compra</small><b>${v.ultima_compra ? new Date(v.ultima_compra + "T12:00").toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" }) : "—"}</b><small>há ${v.dias_sem_comprar} dias</small></div><div class="tile"><small>Comprou em 12 meses</small><b>${reais(v.fat_12m)}</b></div>` : ""}</div>
     <div class="dado"><span>Contato</span><span>${esc(v.contato || "—")}</span></div><div class="dado"><span>Endereço</span><span>${esc(end || "Sem endereço no cadastro")}</span></div></div>`;
-  const oferta = v.oferta ? `<div class="card"><h3 style="font-size:1.05rem;margin-bottom:8px">O que falar</h3><blockquote>${esc(v.oferta)}</blockquote></div>` : "";
+  const porque = v.motivo ? `<div class="card"><h3 style="font-size:1.05rem;margin-bottom:8px">Por que esta visita</h3><p style="margin:0">${esc(v.motivo)}</p></div>` : "";
+  const oferta = porque + (v.oferta ? `<div class="card"><h3 style="font-size:1.05rem;margin-bottom:8px">O que falar</h3><blockquote>${esc(v.oferta)}</blockquote></div>` : "");
   let acao = "";
   if (ver) acao = `<div class="aviso">Você está só acompanhando. Quem faz o check-in e o check-out é o vendedor.</div>`;
   else if (v.status === "planejada") acao = passos(v.status) + `<div class="card"><h3 style="font-size:1.15rem">Chegou? Faça o check-in</h3>
