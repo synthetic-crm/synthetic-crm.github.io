@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261211-102655">
+<meta name="app-versao" content="20261211-104826">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -626,7 +626,7 @@ function botaoProsp(){
   let b = $("h-prosp");
   if (soVer()) { if (b) b.remove(); return; }
   if (!$("h-pedir")) { const q = document.createElement("button"); q.id = "h-pedir"; q.type = "button"; q.className = "pedir"; q.innerHTML = '<span style="font-size:1.5rem">💬</span><span><b>Algo travou ou tem uma ideia?</b><br><span style="font-size:.9rem">Toque aqui (ou no botão Sugestão) e mande com print. A gente lê e ajusta rápido.</span></span>'; q.addEventListener("click", () => blAbre("enviar")); $("h-lista").parentNode.insertBefore(q, $("h-lista")); }
-  if (!b) { b = document.createElement("button"); b.id = "h-prosp"; b.className = "btn suave"; b.type = "button"; b.style.margin = "10px 0"; b.textContent = "➕ Nova prospecção (cliente novo)"; b.addEventListener("click", abreProspeccao); $("h-lista").parentNode.insertBefore(b, $("h-lista")); }
+  if (!b) { b = document.createElement("button"); b.id = "h-prosp"; b.className = "btn suave"; b.type = "button"; b.style.margin = "10px 0"; b.textContent = "➕ Visitar outro cliente"; b.addEventListener("click", abreOutro); $("h-lista").parentNode.insertBefore(b, $("h-lista")); }
 }
 /* ---------- PEDIDOS NO FÁCIL123: o que o ERP já registrou hoje (lido a cada 30 min em horário útil) ---------- */
 async function carregaErp(){
@@ -1047,7 +1047,8 @@ async function ligaOferta(pid, modo, tel, nome){
   const out = $("of-out"); if (!out) return;
   let u = null;
   try { const { data, error } = await sb.rpc("app_inteligencia_ultima", { p_pessoa:pid }); if (error) throw error; u = data && data[0]; }
-  catch (e) { if ($("of-out") === out) out.innerHTML = `<div class="erro on">${esc(amigavel(e))}</div><button class="btn fino mini" id="of-tenta">Tentar de novo</button>`; const t = $("of-tenta"); if (t) t.addEventListener("click", () => ligaOferta(pid, modo, tel, nome)); return; }
+  catch (e) { if (/Cliente não encontrado/.test(e.message)) { const bx = $("of-box"); if (bx) bx.remove(); return; }   // fora da carteira: sem análise
+    if ($("of-out") === out) out.innerHTML = `<div class="erro on">${esc(amigavel(e))}</div><button class="btn fino mini" id="of-tenta">Tentar de novo</button>`; const t = $("of-tenta"); if (t) t.addEventListener("click", () => ligaOferta(pid, modo, tel, nome)); return; }
   if ($("of-out") !== out) return;   // saiu da tela enquanto carregava
   if (u && u.relatorio) mostraOferta(out, u.relatorio, u.gerado_em, pid, modo, tel, nome); else gerarOferta(out, pid, modo, tel, nome, null);
 }
@@ -1199,26 +1200,74 @@ async function foraDaCarteira(q){
     const { data, error } = await sb.rpc("app_buscar_fora", { p_busca:q });
     if (vez !== FORA_VEZ) return;
     if (error) { $("fora-busca").disabled = false; toast(amigavel(error)); return; }
-    box.innerHTML = !(data || []).length ? '<p class="dica">Ninguém encontrado. Se for um cliente novo, use "Nova prospecção" na aba Hoje.</p>'
-      : '<p class="dica">Fora da sua carteira:</p>' + data.map((c, i) => `<div class="card" style="margin-bottom:10px"><b>${esc(c.nome)}</b><div class="muted">${esc(c.cidade || "Sem cidade")} · ${c.cliente ? "Já é cliente da empresa" + (c.vendedor ? ", atendido por " + esc(c.vendedor) : "") : "Ainda não é cliente"}</div>
-          <button class="btn suave" type="button" data-fora="${i}" style="margin-top:8px">Atender hoje</button><div data-just="${i}" hidden></div></div>`).join("");
-    box.querySelectorAll("[data-fora]").forEach(b => b.addEventListener("click", () => {
-      const c = data[b.dataset.fora];
-      if (!c.cliente) return incluiFora(c.pessoa_id, null, b);
-      const area = box.querySelector('[data-just="' + b.dataset.fora + '"]'); b.hidden = true; area.hidden = false;
-      area.innerHTML = `<label class="pr-l">Por que você vai atender um cliente que não é seu?</label><textarea class="pr-i" rows="4" maxlength="600" placeholder="Escreva ou use o microfone do teclado"></textarea><p class="dica"></p><button class="btn ok" type="button" disabled>Confirmar e colocar na rota de hoje</button>`;
-      const t = area.querySelector("textarea"), d = area.querySelector(".dica"), ok = area.querySelector("button");
-      const conta = () => { const falta = MIN_FORA - t.value.replace(/\s+/g, " ").trim().length; ok.disabled = falta > 0; d.textContent = falta > 0 ? "Faltam " + falta + " letras." : "Pronto para confirmar."; };
-      t.addEventListener("input", conta); conta(); t.focus();
-      ok.addEventListener("click", () => incluiFora(c.pessoa_id, t.value, ok));
-    }));
+    if (!(data || []).length) { box.innerHTML = '<p class="dica">Ninguém encontrado. Se for um cliente novo, use "Visitar outro cliente" na aba Hoje.</p>'; return; }
+    cartoesFora(box, data);
   });
+}
+function cartoesFora(box, data){
+  box.innerHTML = '<p class="dica">Fora da sua carteira:</p>' + data.map((c, i) => `<div class="card" style="margin-bottom:10px"><b>${esc(c.nome)}</b><div class="muted">${esc(c.cidade || "Sem cidade")} · ${c.cliente ? "Já é cliente da empresa" + (c.vendedor ? ", atendido por " + esc(c.vendedor) : "") : "Ainda não é cliente"}</div>
+      <button class="btn suave" type="button" data-fora="${i}" style="margin-top:8px">Atender agora</button><div data-just="${i}" hidden></div></div>`).join("");
+  box.querySelectorAll("[data-fora]").forEach(b => b.addEventListener("click", () => {
+    const c = data[b.dataset.fora];
+    if (!c.cliente) return incluiFora(c.pessoa_id, null, b);
+    const area = box.querySelector('[data-just="' + b.dataset.fora + '"]'); b.hidden = true; area.hidden = false;
+    area.innerHTML = `<label class="pr-l">Por que você vai atender um cliente que não é seu?</label><textarea class="pr-i" rows="4" maxlength="600" placeholder="Escreva ou use o microfone do teclado"></textarea><p class="dica"></p><button class="btn ok" type="button" disabled>Confirmar e ir para o check-in</button>`;
+    const t = area.querySelector("textarea"), d = area.querySelector(".dica"), ok = area.querySelector("button");
+    const conta = () => { const falta = MIN_FORA - t.value.replace(/\s+/g, " ").trim().length; ok.disabled = falta > 0; d.textContent = falta > 0 ? "Faltam " + falta + " letras." : "Pronto para confirmar."; };
+    t.addEventListener("input", conta); conta(); t.focus();
+    ok.addEventListener("click", () => incluiFora(c.pessoa_id, t.value, ok));
+  }));
 }
 async function incluiFora(pid, just, botao){
   botao.disabled = true;
-  const { error } = await sb.rpc("app_visitar_fora", { p_pessoa:pid, p_justificativa:just });
+  const { data, error } = await sb.rpc("app_visitar_fora", { p_pessoa:pid, p_justificativa:just });
   if (error) { botao.disabled = false; toast(amigavel(error)); return; }
-  S.rota = []; S.sem = null; $("c-busca").value = ""; toast("Cliente colocado na rota de hoje."); tela("t-hoje"); carregaRota();
+  vaiCheckin(data);
+}
+// a visita entra na rota de hoje e já abre na tela de check-in
+async function vaiCheckin(visitaId){
+  S.sem = null; $("c-busca").value = ""; tela("t-hoje"); await carregaRota(); abreVisita(visitaId);
+}
+/* ---------- VISITAR OUTRO CLIENTE: um botão só. Quem está mais perto, busca por nome e, se não existir, cadastro ---------- */
+let OU_VEZ = 0, OU_POS = null, OU_T = null;
+function telaOutro(){
+  if ($("t-outro")) return;
+  const s = document.createElement("section"); s.className = "tela"; s.id = "t-outro";
+  s.innerHTML = `<header class="hero curto"><div class="hero-top"><button class="ib" id="ou-volta" aria-label="Voltar"></button><div class="grow"><h1 style="font-size:1.45rem">Visitar outro cliente</h1><p class="hero-sub" style="text-transform:none">Toque no cliente para fazer o check-in</p></div></div></header>
+    <div style="padding:14px 16px 90px"><input class="pr-i" id="ou-busca" type="search" placeholder="Nome ou CNPJ" autocomplete="off"><p class="dica" id="ou-titulo"></p><div id="ou-lista"></div><div id="ou-fora"></div>
+    <button class="btn suave" type="button" id="ou-novo" style="margin-top:12px">Não encontrei: cadastrar cliente novo</button></div>`;
+  $("t-prosp").parentNode.insertBefore(s, $("t-prosp"));
+  $("ou-volta").innerHTML = ic("back", 24, 2.2);
+  $("ou-volta").addEventListener("click", () => { tela("t-hoje"); carregaRota(); });
+  $("ou-busca").addEventListener("input", () => { clearTimeout(OU_T); OU_T = setTimeout(desenhaOutro, 350); });
+  $("ou-novo").addEventListener("click", () => { const q = $("ou-busca").value.trim(); abreProspeccao(); if (q && !/^[\d./-]+$/.test(q)) { $("pr-nome").value = q; procuraParecido(); } });
+}
+async function abreOutro(){
+  telaOutro(); OU_POS = null; $("ou-busca").value = ""; tela("t-outro");
+  $("ou-titulo").textContent = "Vendo onde você está…"; $("ou-lista").innerHTML = skel(3); $("ou-fora").innerHTML = "";
+  if (!S.cart || S.cartDe !== (S.seller || "eu")) { const { data, error } = await sb.rpc("app_carteira", { p_seller:S.seller }); if (!error) { S.cart = data || []; S.cartDe = S.seller || "eu"; S.filtro = "todos"; } }
+  if (S.foraOk === undefined) { const { data, error } = await sb.rpc("app_fora_ok"); if (!error) S.foraOk = data === true; }
+  desenhaOutro();
+  try { const p = await posicao(); await carregaPontos(); OU_POS = p; } catch (e) { OU_POS = false; }
+  if (!$("ou-busca").value.trim()) desenhaOutro();
+}
+async function desenhaOutro(){
+  const vez = ++OU_VEZ, q = $("ou-busca").value.trim(), n = semAcento(q), dig = n.replace(/\D/g, ""), L = S.cart || [];
+  $("ou-fora").innerHTML = "";
+  const km = c => OU_POS && S.pontos && S.pontos[c.pessoa_id] ? distKm(OU_POS, S.pontos[c.pessoa_id]) : null;
+  const V = q ? L.filter(c => [c.nome, c.razao_social, c.cidade].some(x => semAcento(x).includes(n)) || (dig.length >= 3 && String(c.telefone || "").replace(/\D/g, "").includes(dig))).slice(0, 12)
+    : OU_POS ? L.filter(c => km(c) != null).sort((a, b) => km(a) - km(b)).slice(0, 10) : [];
+  $("ou-titulo").textContent = q ? (V.length ? "Na sua carteira:" : "Ninguém na sua carteira com esse nome.") : OU_POS ? (V.length ? "Seus clientes mais perto de você:" : "Nenhum cliente seu com ponto no mapa. Busque pelo nome.") : OU_POS === false ? "Sem localização agora. Busque pelo nome." : "Vendo onde você está…";
+  $("ou-lista").innerHTML = V.map(c => `<button class="item" type="button" data-ou="${esc(c.pessoa_id)}" style="margin-bottom:10px">${av(c.nome)}<div class="grow"><b>${esc(c.nome)}</b><div class="s">${km(c) != null ? "<strong>" + (S.pontos[c.pessoa_id].exato ? "" : "≈ ") + km(c).toFixed(1).replace(".", ",") + " km</strong> · " : ""}${esc(c.cidade || "Sem cidade")}${c.dias_sem_comprar != null ? " · há " + c.dias_sem_comprar + " dias" : ""}</div></div></button>`).join("");
+  $("ou-lista").querySelectorAll("[data-ou]").forEach(b => b.addEventListener("click", async () => {
+    b.disabled = true;
+    const { data, error } = await sb.rpc("app_adicionar_visita", { p_pessoa:b.dataset.ou, p_dia:null });
+    if (error) { b.disabled = false; toast(amigavel(error)); return; }
+    vaiCheckin(data);
+  }));
+  if (q.length < 3 || !S.foraOk) return;
+  const { data, error } = await sb.rpc("app_buscar_fora", { p_busca:q });
+  if (vez === OU_VEZ && !error && (data || []).length) cartoesFora($("ou-fora"), data);
 }
 $("c-busca").addEventListener("input", () => { clearTimeout(S.tb); S.tb = setTimeout(desenhaCarteira, 200); });
 $("c-atualiza").addEventListener("click", carregaCarteira);
@@ -1609,9 +1658,9 @@ function procuraParecido(){
     box.innerHTML = `<b>Parece que este cliente já existe na sua carteira:</b>` + data.map(c => `<div class="opc"><b>${esc(c.nome)}</b><div class="muted" style="font-size:.9rem">${esc([c.endereco, c.cidade].filter(Boolean).join(" · ") || "Sem endereço")}</div><button class="btn suave" type="button" data-ja="${esc(c.pessoa_id)}" style="margin-top:8px">É este: pôr na rota de hoje</button></div>`).join("") + `<p class="dica">Se for outro, é só continuar o cadastro abaixo.</p>`;
     box.hidden = false;
     box.querySelectorAll("[data-ja]").forEach(b => b.addEventListener("click", async () => {
-      b.disabled = true; const { error: e2 } = await sb.rpc("app_adicionar_visita", { p_pessoa:b.dataset.ja, p_dia:null });
+      b.disabled = true; const { data: vid, error: e2 } = await sb.rpc("app_adicionar_visita", { p_pessoa:b.dataset.ja, p_dia:null });
       if (e2) { b.disabled = false; mostraErro("pr-erro", amigavel(e2)); return; }
-      toast("Cliente colocado na rota de hoje."); tela("t-hoje"); carregaRota();
+      vaiCheckin(vid);
     }));
   }, 500);
 }
@@ -1624,9 +1673,9 @@ $("pr-ok").addEventListener("click", async () => {
   b.disabled = true; b.textContent = "Incluindo…";
   const { data, error } = await sb.rpc("app_prospeccao_criar", { p_nome:$("pr-nome").value, p_cidade:$("pr-cidade").value, p_uf:null, p_endereco:$("pr-end").value, p_contato:$("pr-contato").value, p_telefone:$("pr-tel").value, p_cnpj:$("pr-doc").value });
   b.disabled = false; b.textContent = "Incluir na rota de hoje";
-  if (error) { mostraErro("pr-erro", amigavel(error) + (S.foraOk && /outro responsável/.test(error.message) ? " Para atender, busque o nome na aba Clientes e toque em \"Buscar em todos\"." : "")); return; }
+  if (error) { mostraErro("pr-erro", amigavel(error) + (S.foraOk && /outro responsável/.test(error.message) ? " Para atender, volte e busque o nome em \"Visitar outro cliente\"." : "")); return; }
   S.cart = null; toast(data.novo ? "Cliente criado e incluído na rota de hoje." : "Cliente já era seu: incluído na rota de hoje.");
-  tela("t-hoje"); carregaRota();
+  vaiCheckin(data.visita_id);
 });
 
 /* ---------- BALÃO DE AJUDA, SUGESTÕES E APRESENTAÇÃO (padrão da casa) ---------- */
