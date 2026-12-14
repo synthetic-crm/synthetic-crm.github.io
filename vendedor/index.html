@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261211-165015">
+<meta name="app-versao" content="20261214-105151">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -434,6 +434,8 @@ function tela(id){
 }
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3200); }
 function mostraErro(id, msg){ const e = $(id); e.textContent = msg || ""; e.classList.toggle("on", !!msg); if (msg) usoApp("erro", msg); }
+// id de quem está logado, lido do próprio aparelho: perguntar ao servidor falhava com sinal fraco (voltando da câmera) e quebrava o check-in
+async function meuUid(){ let id = null; try { const { data } = await sb.auth.getSession(); id = data && data.session && data.session.user.id; } catch (e) {} id = id || USOA.uid; if (!id) throw new Error("Sem internet agora. Confira o sinal e tente de novo."); return id; }
 function amigavel(e){
   const m = String((e && e.message) || e || "");
   if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "Sem internet agora. Confira o sinal e tente de novo.";
@@ -961,7 +963,7 @@ function ligaCheckin(){
     try {
       const p = await posicao(); precisao = p.prec; let caminho = null;
       const lb = $("loc-box"); if (lb) lb.remove();
-      if (foto) { b.textContent = "Enviando a foto…"; const { data: u } = await sb.auth.getUser(); caminho = u.user.id + "/" + v.visita_id + "-in.jpg";
+      if (foto) { b.textContent = "Enviando a foto…"; caminho = await meuUid() + "/" + v.visita_id + "-in.jpg";
         const { error: ue } = await sb.storage.from("visitas-fotos").upload(caminho, foto, { contentType:"image/jpeg", upsert:false });
         if (ue && !/exists|Duplicate/i.test(ue.message)) throw ue; }
       b.textContent = "Registrando…";
@@ -1097,7 +1099,7 @@ function ligaCheckout(){
     const b = $("o-ok"); b.disabled = true; mostraErro("o-erro", ""); b.textContent = "Registrando…";
     let p = null; try { p = await posicao(); } catch (e) {}   // se não der a localização no check-out, o check-out vale mesmo assim
     let fotoFalhou = false;
-    if (fotoSaida) { try { const { data: u } = await sb.auth.getUser(), caminho = u.user.id + "/" + v.visita_id + "-out.jpg";
+    if (fotoSaida) { try { const caminho = await meuUid() + "/" + v.visita_id + "-out.jpg";
       const { error: ue } = await sb.storage.from("visitas-fotos").upload(caminho, fotoSaida, { contentType:"image/jpeg", upsert:false });
       if (ue && !/exists|Duplicate/i.test(ue.message)) throw ue;
       const { error: fe } = await sb.rpc("app_foto_saida", { p_visita:v.visita_id, p_foto:caminho }); if (fe) throw fe; } catch (e) { fotoFalhou = true; } }
