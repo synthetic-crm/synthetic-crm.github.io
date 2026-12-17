@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#005071">
-<meta name="app-versao" content="20261214-105151">
+<meta name="app-versao" content="20261217-154910">
 <title>Synthetic Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icone-192.png">
@@ -948,10 +948,14 @@ function pintaVisita(){
 function ligaCheckin(){
   const v = S.sel; let foto = null, semFoto = null, longe = null, releu = false, precisao = null;
   const pronto = () => { $("c-ok").disabled = !(foto || semFoto); $("c-dica").hidden = !!(foto || semFoto); };
+  const p = $("f-prev");
   const usaFoto = async f => {
-    guarda("cam-abriu", null); if (!f) return; mostraErro("c-erro", "");
-    try { foto = await reduzFoto(f); const p = $("f-prev"); p.src = URL.createObjectURL(foto); p.hidden = false; semFoto = null; $("cam-box").hidden = true; pronto(); releu = false; $("c-ok").click(); }
-    catch (er) { mostraErro("c-erro", er.message); }
+    guarda("cam-abriu", null); if (!f || !p.isConnected) return; mostraErro("c-erro", "");
+    try {
+      const pronta = await reduzFoto(f);
+      if (!p.isConnected) return;   // o check-in já entrou ou a pessoa trocou de tela enquanto a foto era preparada
+      foto = pronta; p.src = URL.createObjectURL(foto); p.hidden = false; semFoto = null; $("cam-box").hidden = true; pronto(); releu = false; $("c-ok").click();
+    } catch (er) { if (p.isConnected) mostraErro("c-erro", er.message); }
   };
   $("f-btn").addEventListener("click", () => pedeFoto($("f-foto"), usaFoto));
   $("f-foto").addEventListener("change", e => usaFoto(e.target.files && e.target.files[0]));
@@ -1056,8 +1060,9 @@ function ligaCheckout(){
   };
   pintaDias();
   sb.rpc("app_falta_foto", { p_visita:v.visita_id }).then(({ data }) => { const e = $("r-foto"); if (e && data === true) e.hidden = false; });
-  const usaSaida = async f => { guarda("cam-abriu", null); if (!f) return;
-    try { fotoSaida = await reduzFoto(f); const i = $("s-prev"); i.src = URL.createObjectURL(fotoSaida); i.hidden = false; $("s-btn").textContent = "📷 Tirar de novo"; } catch (er) { toast(er.message); } };
+  const i = $("s-prev");
+  const usaSaida = async f => { guarda("cam-abriu", null); if (!f || !i.isConnected) return;
+    try { const pronta = await reduzFoto(f); if (!i.isConnected) return; fotoSaida = pronta; i.src = URL.createObjectURL(fotoSaida); i.hidden = false; $("s-btn").textContent = "📷 Tirar de novo"; } catch (er) { if (i.isConnected) toast(er.message); } };
   $("s-btn").addEventListener("click", () => pedeFoto($("s-file"), usaSaida));
   $("s-file").addEventListener("change", e => usaSaida(e.target.files && e.target.files[0]));
   try { const g = localStorage.getItem(chave) || ""; $("r-obs").value = g; if (g) $("r-obs").parentElement.open = true; } catch (e) {}
